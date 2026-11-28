@@ -200,9 +200,9 @@ function createGameEngine() {
     },
 
     getRoundConfig() {
-      if (currentRound < 3) return { label: "KOLAY", duration: 25, maxScans: 5, radius: 135 };
-      if (currentRound < 7) return { label: "ORTA", duration: 20, maxScans: 4, radius: 112 };
-      return { label: "ZOR", duration: 15, maxScans: 3, radius: 94 };
+      if (currentRound < 3) return { tier: "easy", label: "KOLAY", duration: 25, maxScans: 5, radius: 135 };
+      if (currentRound < 7) return { tier: "medium", label: "ORTA", duration: 20, maxScans: 4, radius: 112 };
+      return { tier: "hard", label: "ZOR", duration: 15, maxScans: 3, radius: 94 };
     },
 
     recordAnswer({ isCorrect, timeSpent, duration, scansUsed, maxScans, featureName }) {
@@ -599,6 +599,8 @@ function showRoundBanner(roundNum, totalRounds, diffLabel) {
 
 // 10. OYUN AKIŞI
 function startGame() {
+  // Oyun zaten sürüyorsa tekrar başlatma
+  if (!dom.hud.classList.contains("hidden")) return;
   const username = dom.usernameInput.value.trim();
   if (!username) {
     dom.usernameError.classList.remove("hidden");
@@ -659,11 +661,8 @@ function loadRound() {
   dom.signalBadge.className = "signal-badge";
   dom.signalBadge.textContent = `Sisi kazımak için haritaya tıkla (${config.maxScans} tarama hakkı)`;
 
-  // 4 Şık Oluştur
-  const distractors = fisherYatesShuffle(
-    GEOFOG_GEOJSON.features.filter((f) => f.properties.id !== feature.properties.id)
-  ).slice(0, 3);
-
+  // 4 Şık Oluştur (çeldiriciler zorluğa göre mekânsal olarak seçilir)
+  const distractors = pickDistractors(feature, config.tier);
   const choices = fisherYatesShuffle([feature, ...distractors]);
   renderOptions(choices, feature.properties.id);
 
@@ -680,6 +679,29 @@ function loadRound() {
       handleAnswer(null, feature, duration, config);
     }
   );
+}
+
+// Çeldirici seçimi: kolay turda uzak bölgeler, zor turda hedefe en yakın bölgeler
+function pickDistractors(feature, tier) {
+  const [tLng, tLat] = feature.geometry.coordinates;
+  const target = L.latLng(tLat, tLng);
+  const others = GEOFOG_GEOJSON.features
+    .filter((f) => f.properties.id !== feature.properties.id)
+    .map((f) => {
+      const [lng, lat] = f.geometry.coordinates;
+      return { f, km: target.distanceTo(L.latLng(lat, lng)) / 1000 };
+    });
+
+  let pool;
+  if (tier === "hard") {
+    pool = others.sort((a, b) => a.km - b.km).slice(0, 6);
+  } else if (tier === "easy") {
+    pool = others.filter((o) => o.km > 2500);
+    if (pool.length < 3) pool = others;
+  } else {
+    pool = others;
+  }
+  return fisherYatesShuffle(pool).slice(0, 3).map((o) => o.f);
 }
 
 function renderOptions(choices, correctId) {
@@ -763,6 +785,8 @@ function handleAnswer(selectedBtn, feature, timeSpent, config) {
 }
 
 function nextStep() {
+  // Tur aktifken veya sonuç paneli kapalıyken ilerleme yapma (çift tetiklenmeyi önler)
+  if (roundActive || dom.resultView.classList.contains("hidden")) return;
   if (game.advanceRound()) {
     loadRound();
   } else {
@@ -910,9 +934,17 @@ document.addEventListener("keydown", (e) => {
     const btn = dom.optionsGrid.children[idx];
     if (btn && !btn.disabled) btn.click();
   } else if (!roundActive && e.key === "Enter") {
+    // preventDefault: odaktaki butonun varsayılan click'i ikinci kez tetiklenmesin
     if (!dom.resultView.classList.contains("hidden") && !dom.answerPanel.classList.contains("hidden")) {
+      e.preventDefault();
       nextStep();
+    } else if (!dom.gameoverScreen.classList.contains("hidden")) {
+      // Odakta bir buton varsa (ör. ANA MENÜ) onun kendi davranışı çalışsın
+      if (document.activeElement && document.activeElement.tagName === "BUTTON") return;
+      e.preventDefault();
+      startGame();
     } else if (!dom.startScreen.classList.contains("hidden") && document.activeElement === dom.usernameInput) {
+      e.preventDefault();
       startGame();
     }
   }
