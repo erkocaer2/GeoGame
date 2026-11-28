@@ -795,7 +795,8 @@ body.in-game .north-arrow {
   transition: transform var(--t-med) var(--ease);
 }
 
-.mode-toggle[data-active="satellite"]::before {
+.mode-toggle[data-active="satellite"]::before,
+.mode-toggle[data-active="chart"]::before {
   transform: translateX(100%);
 }
 
@@ -1271,9 +1272,142 @@ body.in-game .north-arrow {
   margin-top: var(--s-5);
 }
 
+.report-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.report-tabs {
+  max-width: 340px;
+}
+
 .chart-panel {
   position: relative;
-  height: 280px;
+  height: 320px;
+}
+
+.globe-panel {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.mission-globe {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+.mission-globe:active {
+  cursor: grabbing;
+}
+
+.globe-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.globe-legend {
+  position: absolute;
+  left: var(--s-3);
+  right: var(--s-3);
+  bottom: var(--s-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.globe-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.globe-legend span:last-child {
+  margin-left: auto;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot.ok { background: var(--ok); }
+.dot.fail { background: var(--accent); }
+
+/* Round tags rendered on the globe (CSS2D elements) */
+.globe-tag {
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--ink);
+  transform: translate(-50%, -190%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.globe-tip {
+  padding: var(--s-2) var(--s-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--ink);
+}
+
+.globe-tip strong {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+}
+
+/* Post-round scan trails on the map: distance labels */
+.dist-label {
+  background: none;
+  border: none;
+}
+
+.dist-label span {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--ink);
+  white-space: nowrap;
+}
+
+.dist-label.above span {
+  transform: translate(-50%, -170%);
+}
+
+.dist-label.closest span {
+  color: var(--card);
+  background: var(--ink);
 }
 
 .end-lb-panel h4 {

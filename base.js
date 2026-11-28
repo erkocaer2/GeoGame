@@ -242,7 +242,7 @@ function createGameEngine() {
       return { tier: "hard", label: "Hard", duration: 15, maxScans: 3, radius: 94 };
     },
 
-    recordAnswer({ isCorrect, timeSpent, duration, scansUsed, maxScans, featureName }) {
+    recordAnswer({ isCorrect, timeSpent, duration, scansUsed, maxScans, featureName, coords, closestKm }) {
       let earned = 0;
       if (isCorrect) {
         streak += 1;
@@ -259,6 +259,8 @@ function createGameEngine() {
       history.push({
         round: currentRound + 1,
         name: featureName,
+        coords,
+        closestKm,
         isCorrect,
         timeSpent: Number(timeSpent.toFixed(1)),
         scansUsed,
@@ -413,6 +415,9 @@ function createFogController(canvas, leafletMap) {
     },
     getUsedCount() {
       return holes.length;
+    },
+    getScans() {
+      return holes.map((h) => h.latlng);
     }
   };
 }
@@ -447,7 +452,169 @@ function createRoundTimer() {
   };
 }
 
-// 7. MAP SETUP (Esri tile services, no API key required)
+// 7. CLOSURE #6: 3D mission globe (globe.gl), lazy-loaded so the menu stays light
+function createMissionGlobe(container, statusEl) {
+  const LIBS = [
+    "https://cdn.jsdelivr.net/npm/globe.gl@2.45.3/dist/globe.gl.min.js",
+    "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"
+  ];
+  // Natural Earth 1:110m country outlines (open data, via the world-atlas package)
+  const COUNTRIES_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json";
+
+  let loading = null;
+  let globe = null;
+  let countries = [];
+
+  // The 1:110m dataset contains collapsed rings (e.g. 4 identical points in North Korea)
+  // that make H3 hexagon tessellation throw, so they are removed here.
+  function dropDegenerateRings(feature) {
+    const g = feature.geometry;
+    const isValid = (ring) => new Set(ring.map((c) => c.join(","))).size >= 3;
+    if (g && g.type === "MultiPolygon") {
+      g.coordinates = g.coordinates.filter((poly) => isValid(poly[0]));
+    }
+    return feature;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  function preload() {
+    if (!loading) {
+      loading = Promise.all([
+        ...LIBS.map(loadScript),
+        fetch(COUNTRIES_URL).then((r) => r.json())
+      ]).then(([, , world]) => {
+        countries = topojson.feature(world, world.objects.countries).features.map(dropDegenerateRings);
+      });
+      loading.catch(() => {
+        loading = null; // allow a retry on the next game over
+      });
+    }
+    return loading;
+  }
+
+  function hasWebGL() {
+    try {
+      const c = document.createElement("canvas");
+      return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch {
+      return false;
+    }
+  }
+
+  function build() {
+    globe = new Globe(container, { animateIn: !REDUCED_MOTION })
+      .backgroundColor("rgba(0,0,0,0)")
+      .showGraticules(true)
+      .showAtmosphere(true)
+      .atmosphereColor("#c9c4b8")
+      .atmosphereAltitude(0.12)
+      // Countries as a halftone of ink dots, like a printed thematic map
+      .hexPolygonsData(countries)
+      .hexPolygonResolution(3)
+      .hexPolygonMargin(0.4)
+      .hexPolygonUseDots(true)
+      .hexPolygonColor(() => "rgba(22, 24, 29, 0.55)")
+      .hexPolygonLabel(() => "")
+      // Rounds
+      .pointLat("lat")
+      .pointLng("lng")
+      .pointColor((d) => (d.isCorrect ? COLORS.ok : COLORS.accent))
+      .pointAltitude((d) => (d.isCorrect ? 0.1 : 0.04))
+      .pointRadius(1.2)
+      .pointsMerge(false)
+      .pointLabel(
+        (d) => `<div class="globe-tip"><strong>R${d.round} · ${d.name}</strong>` +
+          `${d.isCorrect ? "Correct" : "Missed"} · +${d.earned} pts<br>` +
+          `Scans ${d.scansUsed} · ${d.closestKm == null ? "no scans" : `closest ${formatKm(d.closestKm)}`}</div>`
+      )
+      // Route between rounds, in play order
+      .arcColor(() => [COLORS.ink, COLORS.accent])
+      .arcStroke(0.35)
+      .arcAltitudeAutoScale(0.35)
+      .arcDashLength(0.5)
+      .arcDashGap(0.15)
+      .arcDashAnimateTime(REDUCED_MOTION ? 0 : 2400)
+      // Round number tags
+      .htmlLat("lat")
+      .htmlLng("lng")
+      .htmlAltitude((d) => (d.isCorrect ? 0.1 : 0.04))
+      .htmlElement((d) => {
+        const el = document.createElement("div");
+        el.className = "globe-tag";
+        el.textContent = `R${d.round}`;
+        return el;
+      });
+
+    const material = globe.globeMaterial();
+    material.color.set("#f4f2ec");
+    material.emissive.set("#cfcabe");
+    material.emissiveIntensity = 0.35;
+    material.shininess = 0;
+
+    const controls = globe.controls();
+    controls.autoRotate = !REDUCED_MOTION;
+    controls.autoRotateSpeed = 0.5;
+    controls.enableZoom = true;
+  }
+
+  return {
+    preload,
+    async render(history) {
+      statusEl.textContent = "Loading 3D globe…";
+      statusEl.classList.remove("hidden");
+      if (!hasWebGL()) {
+        statusEl.textContent = "3D globe needs WebGL, which this browser does not provide.";
+        return;
+      }
+      try {
+        await preload();
+      } catch {
+        statusEl.textContent = "3D globe could not be loaded (offline?). The performance tab still works.";
+        return;
+      }
+      if (!globe) build();
+
+      const rounds = history.map((h) => ({ ...h, lat: h.coords[1], lng: h.coords[0] }));
+      const arcs = rounds.slice(1).map((r, i) => ({
+        startLat: rounds[i].lat,
+        startLng: rounds[i].lng,
+        endLat: r.lat,
+        endLng: r.lng
+      }));
+
+      globe.pointsData(rounds).arcsData(arcs).htmlElementsData(rounds);
+      this.resize();
+      globe.resumeAnimation();
+      if (rounds.length) {
+        globe.pointOfView({ lat: rounds[0].lat, lng: rounds[0].lng, altitude: 1.7 }, REDUCED_MOTION ? 0 : 1200);
+      }
+      statusEl.classList.add("hidden");
+    },
+    resize() {
+      if (!globe) return;
+      globe.width(container.clientWidth).height(container.clientHeight);
+    },
+    pause() {
+      if (globe) globe.pauseAnimation();
+    }
+  };
+}
+
+function formatKm(km) {
+  return `${Math.round(km).toLocaleString("en-US")} km`;
+}
+
+// 8. MAP SETUP (Esri tile services, no API key required)
 const BASEMAPS = {
   terrain: L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}",
@@ -498,7 +665,7 @@ function stopMenuDrift() {
   map.stop();
 }
 
-// 8. DOM REFERENCES
+// 9. DOM REFERENCES
 const dom = {
   fogCanvas: document.getElementById("fog-canvas"),
   roundBanner: document.getElementById("round-banner"),
@@ -531,8 +698,14 @@ const dom = {
   menuCoords: document.getElementById("menu-coords"),
   usernameInput: document.getElementById("username-input"),
   usernameError: document.getElementById("username-error"),
-  modeButtons: document.querySelectorAll(".mode-btn"),
-  modeToggle: document.querySelector(".mode-toggle"),
+  modeButtons: document.querySelectorAll("#basemap-toggle .mode-btn"),
+  modeToggle: document.getElementById("basemap-toggle"),
+  reportTabs: document.getElementById("report-tabs"),
+  tabButtons: document.querySelectorAll("#report-tabs .mode-btn"),
+  globePanel: document.getElementById("globe-panel"),
+  chartPanel: document.getElementById("chart-panel"),
+  missionGlobe: document.getElementById("mission-globe"),
+  globeStatus: document.getElementById("globe-status"),
   startHighscore: document.getElementById("start-highscore"),
   startBtn: document.getElementById("start-btn"),
   startLbBody: document.getElementById("start-leaderboard-body"),
@@ -561,8 +734,10 @@ const leaderboard = createLeaderboardStore();
 const game = createGameEngine();
 const fog = createFogController(dom.fogCanvas, map);
 const timer = createRoundTimer();
+const missionGlobe = createMissionGlobe(dom.missionGlobe, dom.globeStatus);
 
-let activeMarker = null;
+// Post-round overlay: scan trails, distance labels and the true centre
+const resultLayer = L.layerGroup().addTo(map);
 let roundActive = false;
 let resultsChart = null;
 let bannerTimeout = null;
@@ -573,7 +748,7 @@ renderLeaderboardTable(dom.startLbBody, leaderboard.getTop());
 dom.startHighscore.textContent = leaderboard.getHighScore();
 startMenuDrift();
 
-// 9. DOM HELPERS (SVG hearts, scan pips, leaderboard table)
+// 10. DOM HELPERS (SVG hearts, scan pips, leaderboard table)
 function renderLives(current, max) {
   dom.lives.innerHTML = "";
   dom.lives.setAttribute("aria-label", `${current} of ${max} lives left`);
@@ -658,7 +833,7 @@ function formatStreak(streak) {
   return `×${Math.min(2.0, 1 + streak * 0.2).toFixed(1)}`;
 }
 
-// 10. GAME FLOW
+// 11. GAME FLOW
 function startGame() {
   // Ignore if a game is already running
   if (!dom.hud.classList.contains("hidden")) return;
@@ -685,14 +860,15 @@ function startGame() {
   dom.hud.classList.remove("hidden");
   document.body.classList.add("in-game");
 
+  missionGlobe.pause();
+  // Fetch the globe libraries in the background while the player is busy
+  missionGlobe.preload().catch(() => {});
+
   loadRound();
 }
 
 function loadRound() {
-  if (activeMarker) {
-    map.removeLayer(activeMarker);
-    activeMarker = null;
-  }
+  resultLayer.clearLayers();
 
   const feature = game.getCurrentFeature();
   const state = game.getState();
@@ -800,25 +976,19 @@ function handleAnswer(selectedBtn, feature, timeSpent, config) {
   if (isCorrect) sfx.correct();
   else sfx.wrong();
 
+  const [lng, lat] = feature.geometry.coordinates;
+  const closestKm = drawScanTrails(fog.getScans(), L.latLng(lat, lng), isCorrect);
+
   const earned = game.recordAnswer({
     isCorrect,
     timeSpent,
     duration: config.duration,
     scansUsed,
     maxScans: config.maxScans,
-    featureName: feature.properties.name
+    featureName: feature.properties.name,
+    coords: feature.geometry.coordinates,
+    closestKm
   });
-
-  // Mark the true centre on the map
-  const [lng, lat] = feature.geometry.coordinates;
-  const markColor = isCorrect ? COLORS.ok : COLORS.accent;
-  activeMarker = L.circleMarker([lat, lng], {
-    radius: 9,
-    color: markColor,
-    fillColor: markColor,
-    fillOpacity: 0.25,
-    weight: 2
-  }).addTo(map);
 
   const state = game.getState();
   dom.score.textContent = state.score;
@@ -842,12 +1012,66 @@ function handleAnswer(selectedBtn, feature, timeSpent, config) {
     dom.feedbackChoice.classList.add("hidden");
   }
 
-  dom.feedbackMeta.textContent = `Scans ${scansUsed}/${config.maxScans} · ${formatLatLng(lat, lng)}`;
+  const closestText = closestKm == null ? "" : ` · closest ${formatKm(closestKm)}`;
+  dom.feedbackMeta.textContent = `Scans ${scansUsed}/${config.maxScans}${closestText} · ${formatLatLng(lat, lng)}`;
   dom.nextBtnLabel.textContent = game.hasNextRound() ? "Next round" : "See report";
 
   dom.optionsView.classList.add("hidden");
   dom.resultView.classList.remove("hidden");
   dom.nextRoundBtn.focus({ preventScroll: true });
+}
+
+// After a round: a dashed geodesic-distance line from every scan to the true centre,
+// labelled in km. Returns the closest scan distance (or null if no scans were made).
+function drawScanTrails(scans, target, isCorrect) {
+  resultLayer.clearLayers();
+  const distances = scans.map((ll) => map.distance(ll, target) / 1000);
+  const closest = distances.length ? Math.min(...distances) : null;
+
+  scans.forEach((ll, i) => {
+    const km = distances[i];
+    L.polyline([ll, target], {
+      color: COLORS.ink,
+      weight: 1.25,
+      dashArray: "4 5",
+      interactive: false
+    }).addTo(resultLayer);
+
+    L.circleMarker(ll, {
+      radius: 4,
+      color: COLORS.ink,
+      weight: 1.5,
+      fillColor: "#ffffff",
+      fillOpacity: 1,
+      interactive: false
+    }).addTo(resultLayer);
+
+    // Label sits on the line's midpoint; on short lines it moves above the scan point
+    const pxLen = map.latLngToContainerPoint(ll).distanceTo(map.latLngToContainerPoint(target));
+    const short = pxLen < 90;
+    const anchor = short ? ll : L.latLng((ll.lat + target.lat) / 2, (ll.lng + target.lng) / 2);
+    L.marker(anchor, {
+      interactive: false,
+      keyboard: false,
+      icon: L.divIcon({
+        className: `dist-label ${km === closest ? "closest" : ""} ${short ? "above" : ""}`,
+        html: `<span>${formatKm(km)}</span>`,
+        iconSize: null
+      })
+    }).addTo(resultLayer);
+  });
+
+  const markColor = isCorrect ? COLORS.ok : COLORS.accent;
+  L.circleMarker(target, {
+    radius: 9,
+    color: markColor,
+    fillColor: markColor,
+    fillOpacity: 0.25,
+    weight: 2,
+    interactive: false
+  }).addTo(resultLayer);
+
+  return closest;
 }
 
 function nextStep() {
@@ -896,22 +1120,35 @@ function showGameOver() {
   dom.finalAvgscans.textContent = avgScans;
 
   renderPerformanceChart(state.history);
+  selectReportTab("route");
+  missionGlobe.render(state.history);
   dom.restartBtn.focus({ preventScroll: true });
 }
 
 function returnToMenu() {
   dom.gameoverScreen.classList.add("hidden");
   dom.startScreen.classList.remove("hidden");
+  missionGlobe.pause();
   renderLeaderboardTable(dom.startLbBody, leaderboard.getTop());
   dom.startHighscore.textContent = leaderboard.getHighScore();
-  if (activeMarker) {
-    map.removeLayer(activeMarker);
-    activeMarker = null;
-  }
+  resultLayer.clearLayers();
   startMenuDrift();
 }
 
-// 11. CHART.JS: per-round performance chart
+// Game-over report tabs: 3D mission route vs. performance chart
+function selectReportTab(tab) {
+  dom.reportTabs.dataset.active = tab;
+  dom.tabButtons.forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  dom.globePanel.classList.toggle("hidden", tab !== "route");
+  dom.chartPanel.classList.toggle("hidden", tab !== "chart");
+  if (tab === "route") missionGlobe.resize();
+}
+
+// 12. CHART.JS: per-round performance chart
 function renderPerformanceChart(history) {
   if (resultsChart) resultsChart.destroy();
 
@@ -987,7 +1224,7 @@ function renderPerformanceChart(history) {
   });
 }
 
-// 12. EVENT HANDLERS
+// 13. EVENT HANDLERS
 // EVENT HANDLER #1: Fog canvas click (animated scan + geodesic signal measurement)
 dom.fogCanvas.addEventListener("click", (e) => {
   if (!roundActive) return;
@@ -1051,6 +1288,13 @@ window.addEventListener("resize", () => {
   if (!dom.fogCanvas.classList.contains("hidden")) {
     fog.resize();
   }
+  if (!dom.gameoverScreen.classList.contains("hidden")) {
+    missionGlobe.resize();
+  }
+});
+
+dom.tabButtons.forEach((btn) => {
+  btn.addEventListener("click", () => selectReportTab(btn.dataset.tab));
 });
 
 // Start screen: live coordinate read-out of the drifting map centre

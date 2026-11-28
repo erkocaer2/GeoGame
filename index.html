@@ -191,7 +191,7 @@
 
           <div class="field-block">
             <span class="field-label mono" id="basemap-label">Basemap</span>
-            <div class="mode-toggle" role="group" aria-labelledby="basemap-label" data-active="terrain">
+            <div id="basemap-toggle" class="mode-toggle" role="group" aria-labelledby="basemap-label" data-active="terrain">
               <button type="button" class="mode-btn active" data-map="terrain" aria-pressed="true">
                 Terrain
               </button>
@@ -318,8 +318,30 @@
       </div>
 
       <div class="gameover-grid">
-        <div class="chart-panel">
-          <canvas id="performance-chart" aria-label="Points and scans per round"></canvas>
+        <div class="report-panel">
+          <div id="report-tabs" class="mode-toggle report-tabs" role="tablist" aria-label="Report view" data-active="route">
+            <button type="button" class="mode-btn active" role="tab" data-tab="route" aria-selected="true" aria-controls="globe-panel">
+              Mission route
+            </button>
+            <button type="button" class="mode-btn" role="tab" data-tab="chart" aria-selected="false" aria-controls="chart-panel">
+              Performance
+            </button>
+          </div>
+
+          <!-- 3D globe (globe.gl): rounds as markers, joined in play order -->
+          <div id="globe-panel" class="globe-panel" role="tabpanel">
+            <div id="mission-globe" class="mission-globe"></div>
+            <p id="globe-status" class="globe-status mono">Loading 3D globe…</p>
+            <div class="globe-legend mono" aria-hidden="true">
+              <span><i class="dot ok"></i>Correct</span>
+              <span><i class="dot fail"></i>Missed</span>
+              <span>Drag to rotate · hover a marker</span>
+            </div>
+          </div>
+
+          <div id="chart-panel" class="chart-panel hidden" role="tabpanel">
+            <canvas id="performance-chart" aria-label="Points and scans per round"></canvas>
+          </div>
         </div>
         <div class="end-lb-panel">
           <h4 class="mono">Current standings</h4>
