@@ -59,15 +59,33 @@ const GEOFOG_GEOJSON = {
 
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Shared colour tokens for canvas, Leaflet and Chart.js (mirror style.css :root)
-const COLORS = {
-  paper: "#e9e6de",
-  ink: "#16181d",
-  ink2: "#464b55",
-  rule: "#d8d4c9",
-  accent: "#d63b1f",
-  ok: "#15803d"
+// Colour tokens shared by canvas, Leaflet, Chart.js and the globe.
+// They are read from the CSS custom properties, so both themes stay in one place (style.css).
+const COLORS = {};
+const TOKEN_MAP = {
+  ink: "--ink",
+  ink2: "--ink-2",
+  rule: "--rule-strong",
+  card: "--card",
+  accent: "--accent",
+  ok: "--ok",
+  fog: "--fog",
+  fogGrid: "--fog-grid",
+  fogGridMajor: "--fog-grid-major",
+  fogMark: "--fog-mark",
+  chartGrid: "--chart-grid",
+  globeBase: "--globe-base",
+  globeShade: "--globe-shade",
+  globeDots: "--globe-dots",
+  globeAtmo: "--globe-atmo"
 };
+function readThemeTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  Object.entries(TOKEN_MAP).forEach(([key, prop]) => {
+    COLORS[key] = cs.getPropertyValue(prop).trim();
+  });
+}
+readThemeTokens();
 
 function fisherYatesShuffle(arr) {
   const copy = [...arr];
@@ -301,20 +319,25 @@ function createFogController(canvas, leafletMap) {
   let maxScans = 5;
   let radius = 120;
   let animFrameId = null;
+  let pointer = null; // scan lens position (mouse only)
+
+  function requestRender() {
+    if (!animFrameId) animFrameId = requestAnimationFrame(renderFrame);
+  }
 
   // Survey-sheet graticule printed on the fog
   function drawGraticule() {
     const step = 48;
     ctx.lineWidth = 1;
     for (let x = 0, i = 0; x < canvas.width; x += step, i++) {
-      ctx.strokeStyle = i % 4 === 0 ? "rgba(22, 24, 29, 0.14)" : "rgba(22, 24, 29, 0.06)";
+      ctx.strokeStyle = i % 4 === 0 ? COLORS.fogGridMajor : COLORS.fogGrid;
       ctx.beginPath();
       ctx.moveTo(x + 0.5, 0);
       ctx.lineTo(x + 0.5, canvas.height);
       ctx.stroke();
     }
     for (let y = 0, i = 0; y < canvas.height; y += step, i++) {
-      ctx.strokeStyle = i % 4 === 0 ? "rgba(22, 24, 29, 0.14)" : "rgba(22, 24, 29, 0.06)";
+      ctx.strokeStyle = i % 4 === 0 ? COLORS.fogGridMajor : COLORS.fogGrid;
       ctx.beginPath();
       ctx.moveTo(0, y + 0.5);
       ctx.lineTo(canvas.width, y + 0.5);
@@ -328,13 +351,14 @@ function createFogController(canvas, leafletMap) {
     ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Fully opaque paper fog
-    ctx.fillStyle = COLORS.paper;
+    // Fully opaque fog (paper in light mode, anthracite in dark mode)
+    ctx.fillStyle = COLORS.fog;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     drawGraticule();
 
     holes.forEach((hole) => {
-      const elapsed = now - hole.createdAt;
+      // rAF timestamps can precede createdAt by a few ms; clamp so radii never go negative
+      const elapsed = Math.max(0, now - hole.createdAt);
       const t = REDUCED_MOTION ? 1 : Math.min(1, elapsed / 440);
       const eased = 1 - Math.pow(1 - t, 3);
       const currentR = Math.max(8, hole.targetR * eased);
@@ -356,7 +380,7 @@ function createFogController(canvas, leafletMap) {
 
       // Thin ink ring + centre cross: the scan reads like a survey mark
       ctx.globalCompositeOperation = "source-over";
-      ctx.strokeStyle = "rgba(22, 24, 29, 0.55)";
+      ctx.strokeStyle = COLORS.fogMark;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, currentR * 0.98, 0, Math.PI * 2);
@@ -373,16 +397,61 @@ function createFogController(canvas, leafletMap) {
       if (pulseT < 1) {
         needsMoreFrames = true;
         const pulseR = hole.targetR * (0.3 + 0.75 * pulseT);
-        const alpha = (1 - pulseT) * 0.8;
-        ctx.strokeStyle = `rgba(214, 59, 31, ${alpha.toFixed(3)})`;
+        ctx.globalAlpha = (1 - pulseT) * 0.8;
+        ctx.strokeStyle = COLORS.accent;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pulseR, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.globalAlpha = 1;
       }
     });
 
+    drawLens();
+
     animFrameId = needsMoreFrames ? requestAnimationFrame(renderFrame) : null;
+  }
+
+  // Scan lens: previews exactly what the next click will reveal
+  function drawLens() {
+    if (!pointer || holes.length >= maxScans) return;
+    const { x, y } = pointer;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = COLORS.fogMark;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Reticle with a gap in the middle, in the accent colour
+    ctx.strokeStyle = COLORS.accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y); ctx.lineTo(x - 4, y);
+    ctx.moveTo(x + 4, y); ctx.lineTo(x + 12, y);
+    ctx.moveTo(x, y - 12); ctx.lineTo(x, y - 4);
+    ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 12);
+    ctx.stroke();
+
+    // Remaining-scan read-out next to the lens
+    const left = maxScans - holes.length;
+    const text = `${left} left`;
+    ctx.font = "500 12px 'IBM Plex Mono', monospace";
+    const w = ctx.measureText(text).width + 12;
+    const lx = x + radius * 0.71 + 6;
+    const ly = y - radius * 0.71 - 10;
+    ctx.fillStyle = COLORS.card;
+    ctx.strokeStyle = COLORS.rule;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx, ly, w, 20, 10);
+    else ctx.rect(lx, ly, w, 20);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = COLORS.ink;
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, lx + 6, ly + 10.5);
   }
 
   return {
@@ -402,15 +471,28 @@ function createFogController(canvas, leafletMap) {
       canvas.classList.remove("revealed", "depleted");
       this.resize();
     },
+    redraw() {
+      requestRender();
+    },
+    setPointer(x, y) {
+      pointer = { x, y };
+      requestRender();
+    },
+    clearPointer() {
+      if (!pointer) return;
+      pointer = null;
+      requestRender();
+    },
     punchAt(clientX, clientY) {
       if (holes.length >= maxScans) return null;
       const latlng = leafletMap.containerPointToLatLng([clientX, clientY]);
       holes.push({ latlng, targetR: radius, createdAt: performance.now() });
-      if (!animFrameId) animFrameId = requestAnimationFrame(renderFrame);
+      requestRender();
       if (holes.length >= maxScans) canvas.classList.add("depleted");
       return { latlng, used: holes.length, remaining: maxScans - holes.length };
     },
     reveal() {
+      pointer = null;
       canvas.classList.add("revealed");
     },
     getUsedCount() {
@@ -516,19 +598,16 @@ function createMissionGlobe(container, statusEl) {
       .backgroundColor("rgba(0,0,0,0)")
       .showGraticules(true)
       .showAtmosphere(true)
-      .atmosphereColor("#c9c4b8")
       .atmosphereAltitude(0.12)
       // Countries as a halftone of ink dots, like a printed thematic map
       .hexPolygonsData(countries)
       .hexPolygonResolution(3)
       .hexPolygonMargin(0.4)
       .hexPolygonUseDots(true)
-      .hexPolygonColor(() => "rgba(22, 24, 29, 0.55)")
       .hexPolygonLabel(() => "")
       // Rounds
       .pointLat("lat")
       .pointLng("lng")
-      .pointColor((d) => (d.isCorrect ? COLORS.ok : COLORS.accent))
       .pointAltitude((d) => (d.isCorrect ? 0.1 : 0.04))
       .pointRadius(1.2)
       .pointsMerge(false)
@@ -538,7 +617,6 @@ function createMissionGlobe(container, statusEl) {
           `Scans ${d.scansUsed} · ${d.closestKm == null ? "no scans" : `closest ${formatKm(d.closestKm)}`}</div>`
       )
       // Route between rounds, in play order
-      .arcColor(() => [COLORS.ink, COLORS.accent])
       .arcStroke(0.35)
       .arcAltitudeAutoScale(0.35)
       .arcDashLength(0.5)
@@ -555,11 +633,7 @@ function createMissionGlobe(container, statusEl) {
         return el;
       });
 
-    const material = globe.globeMaterial();
-    material.color.set("#f4f2ec");
-    material.emissive.set("#cfcabe");
-    material.emissiveIntensity = 0.35;
-    material.shininess = 0;
+    applyTheme();
 
     const controls = globe.controls();
     controls.autoRotate = !REDUCED_MOTION;
@@ -567,8 +641,24 @@ function createMissionGlobe(container, statusEl) {
     controls.enableZoom = true;
   }
 
+  // Colours that depend on the light/dark theme
+  function applyTheme() {
+    if (!globe) return;
+    const material = globe.globeMaterial();
+    material.color.set(COLORS.globeBase);
+    material.emissive.set(COLORS.globeShade);
+    material.emissiveIntensity = 0.35;
+    material.shininess = 0;
+    globe
+      .atmosphereColor(COLORS.globeAtmo)
+      .hexPolygonColor(() => COLORS.globeDots)
+      .pointColor((d) => (d.isCorrect ? COLORS.ok : COLORS.accent))
+      .arcColor(() => [COLORS.ink, COLORS.accent]);
+  }
+
   return {
     preload,
+    applyTheme,
     async render(history) {
       statusEl.textContent = "Loading 3D globe…";
       statusEl.classList.remove("hidden");
@@ -618,7 +708,8 @@ function formatKm(km) {
 const BASEMAPS = {
   terrain: L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri &mdash; USGS, Esri, TANA, DeLorme, NPS", maxZoom: 13 }
+    // The terrain service only has tiles up to level 9; deeper zooms upscale them
+    { attribution: "Tiles &copy; Esri &mdash; USGS, Esri, TANA, DeLorme, NPS", maxZoom: 13, maxNativeZoom: 9 }
   ),
   satellite: L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -641,6 +732,7 @@ const map = L.map("map", {
 
 let selectedBasemapKey = "terrain";
 let activeTileLayer = BASEMAPS.terrain.addTo(map);
+document.body.dataset.basemap = selectedBasemapKey; // lets the dark theme style terrain tiles
 
 // Metric scale bar (only visible during play, see body.in-game in style.css)
 // It is moved out of the map container so it can sit above the fog canvas.
@@ -715,6 +807,7 @@ const dom = {
   howtoCloseBtn: document.getElementById("howto-close-btn"),
   muteBtnMenu: document.getElementById("mute-btn-menu"),
   muteBtnHud: document.getElementById("mute-btn-hud"),
+  themeButtons: document.querySelectorAll(".theme-btn"),
   gameoverScreen: document.getElementById("gameover-screen"),
   gameoverTitle: document.getElementById("gameover-title"),
   gameoverPlayer: document.getElementById("gameover-player"),
@@ -740,6 +833,7 @@ const missionGlobe = createMissionGlobe(dom.missionGlobe, dom.globeStatus);
 const resultLayer = L.layerGroup().addTo(map);
 let roundActive = false;
 let resultsChart = null;
+let lastHistory = [];
 let bannerTimeout = null;
 
 // Initial state
@@ -1151,6 +1245,7 @@ function selectReportTab(tab) {
 // 12. CHART.JS: per-round performance chart
 function renderPerformanceChart(history) {
   if (resultsChart) resultsChart.destroy();
+  lastHistory = history;
 
   const mono = { family: "IBM Plex Mono", size: 12 };
 
@@ -1191,6 +1286,9 @@ function renderPerformanceChart(history) {
         },
         tooltip: {
           backgroundColor: COLORS.ink,
+          titleColor: COLORS.card,
+          bodyColor: COLORS.card,
+          padding: 10,
           titleFont: mono,
           bodyFont: mono,
           cornerRadius: 0,
@@ -1208,7 +1306,7 @@ function renderPerformanceChart(history) {
         y: {
           position: "left",
           ticks: { color: COLORS.ink2, font: mono },
-          grid: { color: "rgba(22, 24, 29, 0.08)" },
+          grid: { color: COLORS.chartGrid },
           border: { display: false }
         },
         y1: {
@@ -1315,6 +1413,7 @@ dom.modeButtons.forEach((btn) => {
     btn.setAttribute("aria-pressed", "true");
     selectedBasemapKey = btn.dataset.map;
     dom.modeToggle.dataset.active = selectedBasemapKey;
+    document.body.dataset.basemap = selectedBasemapKey;
 
     const nextLayer = BASEMAPS[selectedBasemapKey];
     if (nextLayer && activeTileLayer !== nextLayer) {
@@ -1334,6 +1433,69 @@ function handleMuteToggle() {
 }
 dom.muteBtnMenu.addEventListener("click", handleMuteToggle);
 dom.muteBtnHud.addEventListener("click", handleMuteToggle);
+
+// Light (paper) / dark (anthracite) theme
+function syncThemeButtons() {
+  const isDark = document.documentElement.dataset.theme === "dark";
+  dom.themeButtons.forEach((b) => {
+    b.setAttribute("aria-pressed", String(isDark));
+    b.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  });
+}
+
+function setTheme(theme) {
+  const root = document.documentElement;
+  root.classList.add("theme-switching");
+  root.dataset.theme = theme;
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+  try {
+    localStorage.setItem("geofog_theme", theme);
+  } catch {
+    /* ignore */
+  }
+  readThemeTokens();
+  syncThemeButtons();
+  // Repaint everything that draws with JS-side colours
+  if (!dom.fogCanvas.classList.contains("hidden")) fog.redraw();
+  if (!dom.gameoverScreen.classList.contains("hidden") && lastHistory.length) {
+    renderPerformanceChart(lastHistory);
+  }
+  missionGlobe.applyTheme();
+}
+
+dom.themeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
+});
+syncThemeButtons();
+
+// POINTER EFFECTS (mouse only; touch devices keep the plain behaviour)
+const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+if (finePointer) {
+  // Scan lens on the fog: shows the exact area the next scan will reveal
+  dom.fogCanvas.addEventListener("mousemove", (e) => {
+    if (roundActive) fog.setPointer(e.clientX, e.clientY);
+    else fog.clearPointer();
+  });
+  dom.fogCanvas.addEventListener("mouseleave", () => fog.clearPointer());
+
+  // Survey lens on the start screen: the grid lights up around the cursor
+  let lensFrame = null;
+  dom.startScreen.addEventListener("mousemove", (e) => {
+    if (lensFrame) return;
+    lensFrame = requestAnimationFrame(() => {
+      dom.startScreen.style.setProperty("--mx", `${e.clientX}px`);
+      dom.startScreen.style.setProperty("--my", `${e.clientY}px`);
+      lensFrame = null;
+    });
+  });
+  dom.startScreen.addEventListener("mouseleave", () => {
+    dom.startScreen.style.setProperty("--mx", "-999px");
+    dom.startScreen.style.setProperty("--my", "-999px");
+  });
+}
 
 // Menu and modal interactions
 dom.startBtn.addEventListener("click", startGame);

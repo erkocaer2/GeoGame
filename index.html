@@ -6,6 +6,18 @@
   <title>GEOFOG — Geography in the Fog</title>
   <meta name="description" content="A browser GeoGame: clear the fog, read the coastline and name the place before time runs out." />
 
+  <!-- Apply the saved (or system) colour theme before first paint to avoid a flash -->
+  <script>
+    (function () {
+      var theme = "light";
+      try {
+        theme = localStorage.getItem("geofog_theme") ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      } catch (e) {}
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+
   <!-- Typography: IBM Plex Sans (UI) + IBM Plex Mono (data, coordinates) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,6 +98,12 @@
         <span class="label">Lives</span>
         <div id="hud-lives" class="lives-row"></div>
       </div>
+      <button id="theme-btn-hud" class="icon-btn theme-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+          <path class="icon-moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>
+          <g class="icon-sun"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></g>
+        </svg>
+      </button>
       <button id="mute-btn-hud" class="icon-btn" title="Toggle sound" aria-label="Toggle sound">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
@@ -97,7 +115,7 @@
   </header>
 
   <!-- BOTTOM PANEL: options, then result + next round in the same place -->
-  <section id="answer-panel" class="answer-panel frame hidden">
+  <section id="answer-panel" class="answer-panel hidden">
     <!-- State 1: choose an answer -->
     <div id="options-view">
       <div class="panel-topbar">
@@ -152,6 +170,12 @@
           <strong id="start-highscore">0</strong>
         </div>
         <button id="howto-open-btn" class="btn-outline">How to play</button>
+        <button id="theme-btn-menu" class="icon-btn theme-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path class="icon-moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>
+            <g class="icon-sun"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></g>
+          </svg>
+        </button>
         <button id="mute-btn-menu" class="icon-btn" title="Toggle sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75">
             <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
@@ -252,7 +276,7 @@
 
   <!-- HOW TO PLAY -->
   <div id="howto-modal" class="modal-backdrop hidden">
-    <div class="tactical-modal howto-box frame" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="tactical-modal howto-box" role="dialog" aria-modal="true" aria-labelledby="howto-title">
       <div class="modal-top">
         <h2 id="howto-title">How to play</h2>
         <button id="howto-close-btn" class="btn-text mono">Close (Esc)</button>
@@ -285,7 +309,7 @@
 
   <!-- GAME OVER -->
   <div id="gameover-screen" class="modal-backdrop hidden">
-    <div class="tactical-modal gameover-box frame" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="tactical-modal gameover-box" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
       <div class="gameover-head">
         <div>
           <span class="mono red-tag">Game over</span>
