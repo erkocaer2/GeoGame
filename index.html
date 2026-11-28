@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEOFOG // Taktiksel Harita Oyunu</title>
+
+  <!-- Oyun Tipografisi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Exo+2:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Canlı Harita Katmanı -->
+  <div id="map"></div>
+
+  <!-- Tam Opak Kazınabilir Sis Katmanı -->
+  <canvas id="fog-canvas" class="fog-canvas hidden"></canvas>
+
+  <!-- Tur Geçiş Banner'ı -->
+  <div id="round-banner" class="round-banner hidden">
+    <span id="round-banner-sub">TUR 01 / 10</span>
+    <strong id="round-banner-title">KOLAY SEVİYE</strong>
+  </div>
+
+  <!-- ÜST OYUN HUD -->
+  <header id="hud" class="hud hidden">
+    <div class="hud-group">
+      <div class="hud-cell hud-callsign">
+        <span class="label">OPERATÖR</span>
+        <strong id="hud-player">—</strong>
+      </div>
+      <div class="hud-cell">
+        <span class="label">TUR</span>
+        <strong id="hud-round" class="mono">01/10</strong>
+      </div>
+      <div class="hud-cell">
+        <span class="label">SEVİYE</span>
+        <strong id="hud-difficulty">KOLAY</strong>
+      </div>
+      <div class="hud-cell">
+        <span class="label">RADAR</span>
+        <div id="scan-pips" class="scan-pips"></div>
+      </div>
+    </div>
+
+    <div class="hud-timer-box">
+      <div class="timer-track">
+        <div id="timer-bar" class="timer-fill"></div>
+      </div>
+      <span id="hud-timer" class="timer-value mono">25.0s</span>
+    </div>
+
+    <div class="hud-group">
+      <div class="hud-cell">
+        <span class="label">SERİ</span>
+        <strong id="hud-streak" class="mono">x1.0</strong>
+      </div>
+      <div class="hud-cell">
+        <span class="label">SKOR</span>
+        <strong id="hud-score" class="mono accent">0</strong>
+      </div>
+      <div class="hud-cell">
+        <span class="label">CAN</span>
+        <div id="hud-lives" class="lives-row"></div>
+      </div>
+      <button id="mute-btn-hud" class="icon-btn" title="Sesi Aç/Kapat" aria-label="Ses">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path class="sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ALT ORTA PANEL (ŞIKLAR + SONUÇ + SONRAKİ TUR AYNI YERDE) -->
+  <section id="answer-panel" class="answer-panel hidden">
+    <!-- Durum 1: Şık Seçim Ekranı -->
+    <div id="options-view">
+      <div class="panel-topbar">
+        <div class="signal-wrap">
+          <span class="pulse-dot"></span>
+          <span id="signal-badge" class="signal-badge">
+            Sisi dağıtmak için haritaya tıkla
+          </span>
+        </div>
+        <span class="key-hint mono">[1-4] SEÇ</span>
+      </div>
+      <div id="options-grid" class="options-grid"></div>
+    </div>
+
+    <!-- Durum 2: Tur Sonu Sonuç + Sonraki Tur (Aynı Orta Konumda) -->
+    <div id="result-view" class="result-view hidden">
+      <div class="result-top">
+        <div class="result-title-wrap">
+          <span id="feedback-status" class="status-stamp">DOĞRU TESPİT</span>
+          <h3 id="feedback-title">Bölge Adı</h3>
+        </div>
+        <span id="feedback-points" class="points-stamp mono">+450 PUAN</span>
+      </div>
+
+      <p id="feedback-fact" class="result-fact"></p>
+
+      <div class="result-bottom">
+        <div class="result-meta-col">
+          <span id="feedback-choice" class="wrong-choice-note hidden"></span>
+          <span id="feedback-meta" class="meta-coords mono"></span>
+        </div>
+        <button id="next-round-btn" class="btn-game btn-next">
+          <span id="next-btn-label">SONRAKİ TUR</span>
+          <span class="btn-key mono">ENTER</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAM EKRAN OYUN AÇILIŞ MENÜSÜ -->
+  <div id="start-screen" class="title-screen">
+    <div class="title-vignette"></div>
+    <div class="title-scanlines"></div>
+
+    <!-- Üst İnce Oyun Çubuğu -->
+    <div class="title-topbar">
+      <div class="live-status mono">
+        <span class="status-led"></span>
+        <span>RADAR AKTİF // 42 BÖLGE YÜKLÜ</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="top-record mono">
+          <span>REKOR</span>
+          <strong id="start-highscore">0</strong>
+        </div>
+        <button id="howto-open-btn" class="btn-outline">NASIL OYNANIR</button>
+        <button id="mute-btn-menu" class="icon-btn" title="Sesi Aç/Kapat" aria-label="Ses">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+            <path class="sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Ana İçerik: Sol Menü + Sağ Skor Lobisi -->
+    <main class="title-main">
+      <div class="hero-col">
+        <div class="hero-kicker mono">SİS ALTI COĞRAFİ KEŞİF</div>
+        <h1 class="game-logo">GEO<span>FOG</span></h1>
+        <p class="hero-tagline">
+          Karanlığı tara. Kıyı çizgisini oku. Süre bitmeden bölgeyi kilitle.
+        </p>
+
+        <div class="lobby-controls">
+          <div class="field-block">
+            <label for="username-input" class="mono">OPERATÖR ADI</label>
+            <input
+              type="text"
+              id="username-input"
+              maxlength="18"
+              placeholder="Kullanıcı adını yaz..."
+              autocomplete="off"
+            />
+            <span id="username-error" class="field-error hidden">
+              Devam etmek için bir operatör adı gir.
+            </span>
+          </div>
+
+          <div class="field-block">
+            <label class="mono">HARİTA KATMANI</label>
+            <div class="mode-toggle" role="group" aria-label="Altlık Harita">
+              <button type="button" class="mode-btn active" data-map="terrain">
+                FİZİKİ KIYI
+              </button>
+              <button type="button" class="mode-btn" data-map="satellite">
+                UYDU GÖRÜNTÜSÜ
+              </button>
+            </div>
+          </div>
+
+          <button id="start-btn" class="btn-game btn-play">
+            <span>OYUNA BAŞLA</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="quick-specs mono">
+          <span><b>10</b> TUR</span>
+          <span class="sep">/</span>
+          <span><b>3</b> CAN</span>
+          <span class="sep">/</span>
+          <span><b>AZ TARAMA</b> = YÜKSEK ÇARPAN</span>
+        </div>
+      </div>
+
+      <!-- Sağ Lobi: Liderlik Tablosu -->
+      <aside class="leaderboard-panel">
+        <div class="lb-head">
+          <div>
+            <h2>SKOR TABLOSU</h2>
+            <span class="mono">TOP 10 OPERATÖR</span>
+          </div>
+          <button id="clear-lb-btn" class="btn-text mono" title="Tabloyu Sıfırla">
+            SIFIRLA
+          </button>
+        </div>
+
+        <div class="lb-scroll">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>OPERATÖR</th>
+                <th>İSABET</th>
+                <th>SKOR</th>
+              </tr>
+            </thead>
+            <tbody id="start-leaderboard-body"></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Alt İnce Bilgi Satırı -->
+    <footer class="title-footer mono">
+      <span>BUILD 2.4 // GMT-458 WEB GIS</span>
+      <span>[SOL TIK] SİSİ DEL &nbsp;•&nbsp; [1-4] TAHMİN ET &nbsp;•&nbsp; [ENTER] SONRAKİ TUR</span>
+    </footer>
+  </div>
+
+  <!-- NASIL OYNANIR PENCERESİ -->
+  <div id="howto-modal" class="modal-backdrop hidden">
+    <div class="tactical-modal howto-box">
+      <div class="modal-top">
+        <h2>GÖREV KURALLARI</h2>
+        <button id="howto-close-btn" class="btn-text mono">KAPAT [ESC]</button>
+      </div>
+      <div class="howto-steps">
+        <div class="step-row">
+          <span class="step-num mono">01</span>
+          <div>
+            <strong>Sisi Kazı ve Gözlemle</strong>
+            <p>Harita tamamen kapalı başlar. İstediğin noktalara tıklayarak dairesel radar pencereleri aç ve kıyı şeridini incele.</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <span class="step-num mono">02</span>
+          <div>
+            <strong>Sinyal Gücünü Takip Et</strong>
+            <p>Her tıklamada hedef merkeze olan gerçek jeodezik uzaklığın ölçülür; sinyal durumu alt panelde canlı güncellenir.</p>
+          </div>
+        </div>
+        <div class="step-row">
+          <span class="step-num mono">03</span>
+          <div>
+            <strong>Zorluk Artışı & Puanlama</strong>
+            <p>Kolay (25sn / 5 hak) → Orta (20sn / 4 hak) → Zor (15sn / 3 hak). Kullanmadığın her tarama hakkı +90 bonus, üst üste doğrular x2.0 çarpan kazandırır.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OYUN SONU EKRANI -->
+  <div id="gameover-screen" class="modal-backdrop hidden">
+    <div class="tactical-modal gameover-box">
+      <div class="gameover-head">
+        <div>
+          <span class="mono red-tag">OPERASYON TAMAMLANDI</span>
+          <h2 id="gameover-title">GÖREV RAPORU</h2>
+          <p id="gameover-player" class="mono muted-sub">OPERATÖR: —</p>
+        </div>
+        <div class="gameover-actions">
+          <button id="restart-btn" class="btn-game">TEKRAR OYNA</button>
+          <button id="menu-btn" class="btn-outline">ANA MENÜ</button>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="sum-card">
+          <span class="mono">TOPLAM SKOR</span>
+          <strong id="final-score" class="mono accent">0</strong>
+        </div>
+        <div class="sum-card">
+          <span class="mono">REKOR</span>
+          <strong id="final-highscore" class="mono">0</strong>
+        </div>
+        <div class="sum-card">
+          <span class="mono">İSABET ORANI</span>
+          <strong id="final-accuracy" class="mono">%0</strong>
+        </div>
+        <div class="sum-card">
+          <span class="mono">ORT. TARAMA</span>
+          <strong id="final-avgscans" class="mono">0.0</strong>
+        </div>
+      </div>
+
+      <div class="gameover-grid">
+        <div class="chart-panel">
+          <canvas id="performance-chart"></canvas>
+        </div>
+        <div class="end-lb-panel">
+          <h4 class="mono">GÜNCEL SIRALAMA</h4>
+          <div class="lb-scroll compact">
+            <table class="lb-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>OPERATÖR</th>
+                  <th>İSABET</th>
+                  <th>SKOR</th>
+                </tr>
+              </thead>
+              <tbody id="end-leaderboard-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Oyun Kodu -->
+  <script src="base.js"></script>
+</body>
+</html>
