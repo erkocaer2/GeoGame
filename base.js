@@ -1,60 +1,72 @@
 /* ==========================================================================
-   GEOFOG — GMT 458 Web GIS Assignment 2: GeoGame
-   Libraries: Leaflet.js (Esri Basemaps) + HTML5 Canvas + Chart.js
+   GEOFOG — GMT 458 Web GIS, Assignment 2: GeoGame
+   Libraries: Leaflet.js (Esri basemaps) + HTML5 Canvas + Chart.js
    ========================================================================== */
 
-// 1. AÇIK VERİ SETİ (42 Coğrafi Bölge: 14 Kolay + 14 Orta + 14 Zor — GeoJSON)
+// 1. DATASET — 42 regions as a GeoJSON FeatureCollection (14 easy, 14 medium, 14 hard)
 const GEOFOG_GEOJSON = {
   type: "FeatureCollection",
   features: [
-    // --- KOLAY (14) ---
-    { type: "Feature", properties: { id: 1, name: "İtalya Yarımadası", difficulty: "easy", zoom: 6, fact: "Akdeniz'e çizme formunda uzanan, batısında Tiren ve doğusunda Adriyatik Denizi bulunan yarımada." }, geometry: { type: "Point", coordinates: [12.8, 42.3] } },
-    { type: "Feature", properties: { id: 2, name: "Japonya Takımadaları", difficulty: "easy", zoom: 6, fact: "Pasifik Ateş Çemberi üzerinde yay şeklinde uzanan Honşu, Hokkaido, Kyuşu ve Şikoku adaları." }, geometry: { type: "Point", coordinates: [138.2, 36.2] } },
-    { type: "Feature", properties: { id: 3, name: "Birleşik Krallık & İrlanda", difficulty: "easy", zoom: 6, fact: "Kuzeybatı Avrupa'da Manş Denizi ile anakaradan ayrılan Britanya Adaları." }, geometry: { type: "Point", coordinates: [-2.8, 54.0] } },
-    { type: "Feature", properties: { id: 4, name: "Türkiye (Anadolu)", difficulty: "easy", zoom: 6, fact: "Karadeniz, Ege ve Akdeniz ile çevrili, boğazlarla Asya ve Avrupa'yı bağlayan yarımada." }, geometry: { type: "Point", coordinates: [35.0, 39.0] } },
-    { type: "Feature", properties: { id: 5, name: "Avustralya Kıtası", difficulty: "easy", zoom: 4, fact: "Hint ve Pasifik okyanusları arasında yer alan dünyanın en küçük kıtası ve en büyük ada ülkesi." }, geometry: { type: "Point", coordinates: [134.0, -25.5] } },
-    { type: "Feature", properties: { id: 6, name: "Kıbrıs Adası", difficulty: "easy", zoom: 8, fact: "Doğu Akdeniz'in üçüncü büyük adası; kuzeydoğuya uzanan Karpaz Yarımadası ile tanınır." }, geometry: { type: "Point", coordinates: [33.4, 35.1] } },
-    { type: "Feature", properties: { id: 7, name: "İstanbul Boğazı", difficulty: "easy", zoom: 11, fact: "Karadeniz ile Marmara Denizi'ni birleştiren yaklaşık 30 km uzunluğundaki kıvrımlı su yolu." }, geometry: { type: "Point", coordinates: [29.06, 41.12] } },
-    { type: "Feature", properties: { id: 8, name: "İzlanda", difficulty: "easy", zoom: 7, fact: "Kuzey Atlantik'te fiyortlarla girintili kıyılara ve geniş buzullara sahip volkanik ada." }, geometry: { type: "Point", coordinates: [-19.0, 64.9] } },
-    { type: "Feature", properties: { id: 9, name: "Grönland", difficulty: "easy", zoom: 4, fact: "Arktik ve Atlas okyanusları arasında yer alan, büyük bölümü buz tabakasıyla kaplı dünyanın en büyük adası." }, geometry: { type: "Point", coordinates: [-42.0, 72.0] } },
-    { type: "Feature", properties: { id: 10, name: "Hindistan Yarımadası", difficulty: "easy", zoom: 5, fact: "Hint Okyanusu'na üçgen biçiminde uzanan, Umman Denizi ile Bengal Körfezi arasındaki dev alt kıta." }, geometry: { type: "Point", coordinates: [79.0, 21.0] } },
-    { type: "Feature", properties: { id: 11, name: "Arap Yarımadası", difficulty: "easy", zoom: 5, fact: "Kızıldeniz ve Basra Körfezi arasında yer alan dünyanın yüzölçümü bakımından en büyük yarımadası." }, geometry: { type: "Point", coordinates: [45.0, 23.5] } },
-    { type: "Feature", properties: { id: 12, name: "Karadeniz Havzası", difficulty: "easy", zoom: 6, fact: "Kuzeyinde Kırım, güneyinde Anadolu kıyılarıyla çevrili, boğazlarla Akdeniz'e bağlanan iç deniz." }, geometry: { type: "Point", coordinates: [34.0, 43.2] } },
-    { type: "Feature", properties: { id: 13, name: "İber Yarımadası", difficulty: "easy", zoom: 6, fact: "İspanya ve Portekiz'in bulunduğu, Cebelitarık Boğazı ile Afrika'ya yaklaşan güneybatı Avrupa yarımadası." }, geometry: { type: "Point", coordinates: [-4.0, 40.2] } },
-    { type: "Feature", properties: { id: 14, name: "Afrika Boynuzu (Somali)", difficulty: "easy", zoom: 6, fact: "Aden Körfezi ile Hint Okyanusu arasında doğuya doğru sivri bir burun oluşturan Doğu Afrika yarımadası." }, geometry: { type: "Point", coordinates: [48.0, 8.5] } },
+    // --- EASY (14) ---
+    { type: "Feature", properties: { id: 1, name: "Italian Peninsula", difficulty: "easy", zoom: 6, fact: "A boot-shaped peninsula reaching into the Mediterranean, with the Tyrrhenian Sea to the west and the Adriatic to the east." }, geometry: { type: "Point", coordinates: [12.8, 42.3] } },
+    { type: "Feature", properties: { id: 2, name: "Japanese Archipelago", difficulty: "easy", zoom: 6, fact: "An arc of islands (Honshu, Hokkaido, Kyushu and Shikoku) lying on the Pacific Ring of Fire." }, geometry: { type: "Point", coordinates: [138.2, 36.2] } },
+    { type: "Feature", properties: { id: 3, name: "Great Britain & Ireland", difficulty: "easy", zoom: 6, fact: "The British Isles of north-west Europe, separated from the mainland by the English Channel." }, geometry: { type: "Point", coordinates: [-2.8, 54.0] } },
+    { type: "Feature", properties: { id: 4, name: "Türkiye (Anatolia)", difficulty: "easy", zoom: 6, fact: "A peninsula ringed by the Black, Aegean and Mediterranean seas; its straits link Asia and Europe." }, geometry: { type: "Point", coordinates: [35.0, 39.0] } },
+    { type: "Feature", properties: { id: 5, name: "Australia", difficulty: "easy", zoom: 4, fact: "The smallest continent, between the Indian and Pacific oceans, and the only country that covers an entire continent." }, geometry: { type: "Point", coordinates: [134.0, -25.5] } },
+    { type: "Feature", properties: { id: 6, name: "Cyprus", difficulty: "easy", zoom: 8, fact: "The third-largest island in the Mediterranean, known for the Karpas Peninsula reaching to the north-east." }, geometry: { type: "Point", coordinates: [33.4, 35.1] } },
+    { type: "Feature", properties: { id: 7, name: "Bosphorus Strait", difficulty: "easy", zoom: 11, fact: "A winding waterway about 30 km long that joins the Black Sea to the Sea of Marmara." }, geometry: { type: "Point", coordinates: [29.06, 41.12] } },
+    { type: "Feature", properties: { id: 8, name: "Iceland", difficulty: "easy", zoom: 7, fact: "A volcanic North Atlantic island with fjord-cut coasts and large ice caps." }, geometry: { type: "Point", coordinates: [-19.0, 64.9] } },
+    { type: "Feature", properties: { id: 9, name: "Greenland", difficulty: "easy", zoom: 4, fact: "The world's largest island, between the Arctic and Atlantic oceans, mostly covered by an ice sheet." }, geometry: { type: "Point", coordinates: [-42.0, 72.0] } },
+    { type: "Feature", properties: { id: 10, name: "Indian Subcontinent", difficulty: "easy", zoom: 5, fact: "A vast triangular landmass between the Arabian Sea and the Bay of Bengal." }, geometry: { type: "Point", coordinates: [79.0, 21.0] } },
+    { type: "Feature", properties: { id: 11, name: "Arabian Peninsula", difficulty: "easy", zoom: 5, fact: "The largest peninsula in the world by area, between the Red Sea and the Persian Gulf." }, geometry: { type: "Point", coordinates: [45.0, 23.5] } },
+    { type: "Feature", properties: { id: 12, name: "Black Sea", difficulty: "easy", zoom: 6, fact: "An inland sea bounded by Crimea to the north and Anatolia to the south, linked to the Mediterranean through two straits." }, geometry: { type: "Point", coordinates: [34.0, 43.2] } },
+    { type: "Feature", properties: { id: 13, name: "Iberian Peninsula", difficulty: "easy", zoom: 6, fact: "Home to Spain and Portugal; its southern tip almost touches Africa at the Strait of Gibraltar." }, geometry: { type: "Point", coordinates: [-4.0, 40.2] } },
+    { type: "Feature", properties: { id: 14, name: "Horn of Africa (Somalia)", difficulty: "easy", zoom: 6, fact: "An East African peninsula that juts east between the Gulf of Aden and the Indian Ocean." }, geometry: { type: "Point", coordinates: [48.0, 8.5] } },
 
-    // --- ORTA (14) ---
-    { type: "Feature", properties: { id: 15, name: "Yunanistan & Ege Adaları", difficulty: "medium", zoom: 7, fact: "Mora Yarımadası ve yüzlerce adasıyla Avrupa'nın en girintili kıyı şeritlerinden biri." }, geometry: { type: "Point", coordinates: [23.8, 38.2] } },
-    { type: "Feature", properties: { id: 16, name: "Madagaskar", difficulty: "medium", zoom: 6, fact: "Afrika'nın güneydoğusunda Mozambik Kanalı ile kıtadan ayrılan dünyanın dördüncü büyük adası." }, geometry: { type: "Point", coordinates: [46.8, -19.0] } },
-    { type: "Feature", properties: { id: 17, name: "Yeni Zelanda", difficulty: "medium", zoom: 6, fact: "Cook Boğazı ile ayrılan Kuzey ve Güney Adası'ndan oluşan güney yarımküre ada ülkesi." }, geometry: { type: "Point", coordinates: [172.5, -41.5] } },
-    { type: "Feature", properties: { id: 18, name: "Küba", difficulty: "medium", zoom: 7, fact: "Meksika Körfezi girişinde doğu-batı ekseninde ince uzun uzanan Karayipler'in en büyük adası." }, geometry: { type: "Point", coordinates: [-79.5, 21.8] } },
-    { type: "Feature", properties: { id: 19, name: "Florida Yarımadası (ABD)", difficulty: "medium", zoom: 7, fact: "Atlantik Okyanusu ile Meksika Körfezi arasında güneye uzanan alçak kıyı yarımadası." }, geometry: { type: "Point", coordinates: [-81.8, 27.8] } },
-    { type: "Feature", properties: { id: 20, name: "Nil Deltası (Mısır)", difficulty: "medium", zoom: 8, fact: "Nil Nehri'nin Akdeniz'e dökülmeden önce oluşturduğu üçgen biçimli verimli alüvyon ovası." }, geometry: { type: "Point", coordinates: [31.1, 30.8] } },
-    { type: "Feature", properties: { id: 21, name: "Çanakkale Boğazı", difficulty: "medium", zoom: 10, fact: "Gelibolu ve Biga yarımadaları arasında Ege ile Marmara'yı bağlayan stratejik boğaz." }, geometry: { type: "Point", coordinates: [26.48, 40.18] } },
-    { type: "Feature", properties: { id: 22, name: "Kızıldeniz", difficulty: "medium", zoom: 6, fact: "Afrika ile Arap Yarımadası arasındaki tektonik yarık boyunca uzanan dar deniz." }, geometry: { type: "Point", coordinates: [38.5, 20.5] } },
-    { type: "Feature", properties: { id: 23, name: "İskandinavya Yarımadası", difficulty: "medium", zoom: 5, fact: "Norveç ve İsveç'i kapsayan, derin fiyortları ve Baltık kıyılarıyla tanınan kuzey yarımadası." }, geometry: { type: "Point", coordinates: [15.5, 62.5] } },
-    { type: "Feature", properties: { id: 24, name: "Kore Yarımadası", difficulty: "medium", zoom: 7, fact: "Sarı Deniz ile Japon Denizi arasında Doğu Asya'dan güneye uzanan yarımada." }, geometry: { type: "Point", coordinates: [127.5, 36.5] } },
-    { type: "Feature", properties: { id: 25, name: "Hazar Denizi", difficulty: "medium", zoom: 6, fact: "Asya ve Avrupa sınırında yer alan, yüzölçümü bakımından dünyanın en büyük kapalı su kütlesi." }, geometry: { type: "Point", coordinates: [50.8, 41.8] } },
-    { type: "Feature", properties: { id: 26, name: "Van Gölü", difficulty: "medium", zoom: 9, fact: "Nemrut volkanının lavlarıyla kapanarak oluşmuş Türkiye'nin en büyük sodalı gölü." }, geometry: { type: "Point", coordinates: [42.9, 38.6] } },
-    { type: "Feature", properties: { id: 27, name: "Marmara Denizi", difficulty: "medium", zoom: 8, fact: "İstanbul ve Çanakkale boğazlarıyla çevrili, Kapıdağ Yarımadası'nı barındıran iç deniz." }, geometry: { type: "Point", coordinates: [28.2, 40.7] } },
-    { type: "Feature", properties: { id: 28, name: "Cebelitarık Boğazı", difficulty: "medium", zoom: 9, fact: "Atlas Okyanusu ile Akdeniz'i birleştiren, Avrupa ile Afrika arasındaki en dar deniz geçidi." }, geometry: { type: "Point", coordinates: [-5.5, 36.0] } },
+    // --- MEDIUM (14) ---
+    { type: "Feature", properties: { id: 15, name: "Greece & the Aegean Islands", difficulty: "medium", zoom: 7, fact: "With the Peloponnese and hundreds of islands, one of the most indented coastlines in Europe." }, geometry: { type: "Point", coordinates: [23.8, 38.2] } },
+    { type: "Feature", properties: { id: 16, name: "Madagascar", difficulty: "medium", zoom: 6, fact: "The world's fourth-largest island, separated from Africa by the Mozambique Channel." }, geometry: { type: "Point", coordinates: [46.8, -19.0] } },
+    { type: "Feature", properties: { id: 17, name: "New Zealand", difficulty: "medium", zoom: 6, fact: "A southern-hemisphere island nation made up of the North and South Islands, split by Cook Strait." }, geometry: { type: "Point", coordinates: [172.5, -41.5] } },
+    { type: "Feature", properties: { id: 18, name: "Cuba", difficulty: "medium", zoom: 7, fact: "The largest Caribbean island, long and narrow on an east–west axis at the mouth of the Gulf of Mexico." }, geometry: { type: "Point", coordinates: [-79.5, 21.8] } },
+    { type: "Feature", properties: { id: 19, name: "Florida Peninsula (USA)", difficulty: "medium", zoom: 7, fact: "A low-lying peninsula reaching south between the Atlantic Ocean and the Gulf of Mexico." }, geometry: { type: "Point", coordinates: [-81.8, 27.8] } },
+    { type: "Feature", properties: { id: 20, name: "Nile Delta (Egypt)", difficulty: "medium", zoom: 8, fact: "The fertile, fan-shaped alluvial plain the Nile builds before it reaches the Mediterranean." }, geometry: { type: "Point", coordinates: [31.1, 30.8] } },
+    { type: "Feature", properties: { id: 21, name: "Dardanelles Strait", difficulty: "medium", zoom: 10, fact: "A strategic strait between the Gallipoli and Biga peninsulas, linking the Aegean to the Sea of Marmara." }, geometry: { type: "Point", coordinates: [26.48, 40.18] } },
+    { type: "Feature", properties: { id: 22, name: "Red Sea", difficulty: "medium", zoom: 6, fact: "A narrow sea along the tectonic rift between Africa and the Arabian Peninsula." }, geometry: { type: "Point", coordinates: [38.5, 20.5] } },
+    { type: "Feature", properties: { id: 23, name: "Scandinavian Peninsula", difficulty: "medium", zoom: 5, fact: "Covers Norway and Sweden, with deep fjords on the Atlantic side and the Baltic coast on the other." }, geometry: { type: "Point", coordinates: [15.5, 62.5] } },
+    { type: "Feature", properties: { id: 24, name: "Korean Peninsula", difficulty: "medium", zoom: 7, fact: "Extends south from East Asia between the Yellow Sea and the Sea of Japan." }, geometry: { type: "Point", coordinates: [127.5, 36.5] } },
+    { type: "Feature", properties: { id: 25, name: "Caspian Sea", difficulty: "medium", zoom: 6, fact: "The world's largest enclosed body of water, on the border between Europe and Asia." }, geometry: { type: "Point", coordinates: [50.8, 41.8] } },
+    { type: "Feature", properties: { id: 26, name: "Lake Van", difficulty: "medium", zoom: 9, fact: "Türkiye's largest lake, a soda lake formed when lava from Mount Nemrut dammed its outlet." }, geometry: { type: "Point", coordinates: [42.9, 38.6] } },
+    { type: "Feature", properties: { id: 27, name: "Sea of Marmara", difficulty: "medium", zoom: 8, fact: "An inland sea between the Bosphorus and the Dardanelles, home to the Kapıdağ Peninsula." }, geometry: { type: "Point", coordinates: [28.2, 40.7] } },
+    { type: "Feature", properties: { id: 28, name: "Strait of Gibraltar", difficulty: "medium", zoom: 9, fact: "Joins the Atlantic to the Mediterranean; the narrowest sea gap between Europe and Africa." }, geometry: { type: "Point", coordinates: [-5.5, 36.0] } },
 
-    // --- ZOR (14) ---
-    { type: "Feature", properties: { id: 29, name: "Sri Lanka", difficulty: "hard", zoom: 8, fact: "Hindistan'ın güneydoğusunda damla biçimli kıyısıyla dikkat çeken Hint Okyanusu adası." }, geometry: { type: "Point", coordinates: [80.7, 7.8] } },
-    { type: "Feature", properties: { id: 30, name: "Sicilya Adası", difficulty: "hard", zoom: 8, fact: "Messina Boğazı ile İtalya anakarasından ayrılan, üçgen formlu Akdeniz'in en büyük adası." }, geometry: { type: "Point", coordinates: [14.1, 37.6] } },
-    { type: "Feature", properties: { id: 31, name: "Tayvan", difficulty: "hard", zoom: 8, fact: "Doğu ve Güney Çin denizleri arasında yaprak formunda uzanan dağlık Pasifik adası." }, geometry: { type: "Point", coordinates: [121.0, 23.7] } },
-    { type: "Feature", properties: { id: 32, name: "Kırım Yarımadası", difficulty: "hard", zoom: 8, fact: "Karadeniz'in kuzeyinde Azak Denizi'ni çevreleyen elmas biçimli yarımada." }, geometry: { type: "Point", coordinates: [34.1, 45.3] } },
-    { type: "Feature", properties: { id: 33, name: "Baja California (Meksika)", difficulty: "hard", zoom: 6, fact: "Pasifik Okyanusu ile Kaliforniya Körfezi arasında 1.200 km boyunca uzanan ince yarımada." }, geometry: { type: "Point", coordinates: [-112.5, 27.5] } },
-    { type: "Feature", properties: { id: 34, name: "Girit Adası", difficulty: "hard", zoom: 9, fact: "Ege Denizi'nin güney sınırını oluşturan, doğu-batı yönlü uzun Akdeniz adası." }, geometry: { type: "Point", coordinates: [24.9, 35.2] } },
-    { type: "Feature", properties: { id: 35, name: "Sardinya Adası", difficulty: "hard", zoom: 8, fact: "Tiren Denizi'nin batısında yer alan, dikdörtgene yakın kıyı formuna sahip ikinci büyük Akdeniz adası." }, geometry: { type: "Point", coordinates: [9.0, 40.0] } },
-    { type: "Feature", properties: { id: 36, name: "Korsika Adası", difficulty: "hard", zoom: 9, fact: "Sardinya'nın hemen kuzeyinde yer alan, sarp dağlık kıyı şeridine sahip Fransız adası." }, geometry: { type: "Point", coordinates: [9.1, 42.1] } },
-    { type: "Feature", properties: { id: 37, name: "Tuz Gölü (İç Anadolu)", difficulty: "hard", zoom: 9, fact: "Ankara, Konya ve Aksaray sınırlarında yer alan, mevsimsel su çekilmesiyle şekil değiştiren tektonik göl." }, geometry: { type: "Point", coordinates: [33.4, 38.75] } },
-    { type: "Feature", properties: { id: 38, name: "Kamçatka Yarımadası", difficulty: "hard", zoom: 6, fact: "Rusya'nın Uzak Doğu kıyısında Ohotsk Denizi ile Pasifik arasında uzanan volkanik yarımada." }, geometry: { type: "Point", coordinates: [160.0, 56.5] } },
-    { type: "Feature", properties: { id: 39, name: "Yukatan Yarımadası", difficulty: "hard", zoom: 7, fact: "Meksika Körfezi ile Karayip Denizi'ni ayıran, kuzey kıyısı kireçtaşı obruklarıyla kaplı yarımada." }, geometry: { type: "Point", coordinates: [-89.0, 19.8] } },
-    { type: "Feature", properties: { id: 40, name: "Hürmüz Boğazı", difficulty: "hard", zoom: 8, fact: "Basra Körfezi'ni Umman Körfezi'ne bağlayan, keskin kıvrımıyla dikkat çeken deniz geçidi." }, geometry: { type: "Point", coordinates: [56.3, 26.6] } },
-    { type: "Feature", properties: { id: 41, name: "Sina Yarımadası & Süveyş", difficulty: "hard", zoom: 8, fact: "Süveyş ve Akabe körfezleri arasında üçgen formda uzanan, Afrika ile Asya arasındaki kara köprüsü." }, geometry: { type: "Point", coordinates: [33.5, 29.8] } },
-    { type: "Feature", properties: { id: 42, name: "Panama Kıstağı", difficulty: "hard", zoom: 8, fact: "Kuzey ve Güney Amerika'yı birleştiren, Karayip Denizi ile Pasifik arasındaki dar kıvrımlı kara parçası." }, geometry: { type: "Point", coordinates: [-79.8, 9.0] } }
+    // --- HARD (14) ---
+    { type: "Feature", properties: { id: 29, name: "Sri Lanka", difficulty: "hard", zoom: 8, fact: "A teardrop-shaped Indian Ocean island south-east of India." }, geometry: { type: "Point", coordinates: [80.7, 7.8] } },
+    { type: "Feature", properties: { id: 30, name: "Sicily", difficulty: "hard", zoom: 8, fact: "The largest Mediterranean island, triangular in shape and separated from mainland Italy by the Strait of Messina." }, geometry: { type: "Point", coordinates: [14.1, 37.6] } },
+    { type: "Feature", properties: { id: 31, name: "Taiwan", difficulty: "hard", zoom: 8, fact: "A mountainous, leaf-shaped Pacific island between the East and South China seas." }, geometry: { type: "Point", coordinates: [121.0, 23.7] } },
+    { type: "Feature", properties: { id: 32, name: "Crimean Peninsula", difficulty: "hard", zoom: 8, fact: "A diamond-shaped peninsula on the north shore of the Black Sea, bordering the Sea of Azov." }, geometry: { type: "Point", coordinates: [34.1, 45.3] } },
+    { type: "Feature", properties: { id: 33, name: "Baja California (Mexico)", difficulty: "hard", zoom: 6, fact: "A slender peninsula running about 1,200 km between the Pacific and the Gulf of California." }, geometry: { type: "Point", coordinates: [-112.5, 27.5] } },
+    { type: "Feature", properties: { id: 34, name: "Crete", difficulty: "hard", zoom: 9, fact: "A long east–west island that marks the southern edge of the Aegean Sea." }, geometry: { type: "Point", coordinates: [24.9, 35.2] } },
+    { type: "Feature", properties: { id: 35, name: "Sardinia", difficulty: "hard", zoom: 8, fact: "The second-largest Mediterranean island, west of the Tyrrhenian Sea, with a nearly rectangular outline." }, geometry: { type: "Point", coordinates: [9.0, 40.0] } },
+    { type: "Feature", properties: { id: 36, name: "Corsica", difficulty: "hard", zoom: 9, fact: "A French island just north of Sardinia, with a steep, mountainous coastline." }, geometry: { type: "Point", coordinates: [9.1, 42.1] } },
+    { type: "Feature", properties: { id: 37, name: "Lake Tuz (Central Anatolia)", difficulty: "hard", zoom: 9, fact: "A tectonic salt lake where Ankara, Konya and Aksaray meet; its outline changes as the water retreats each summer." }, geometry: { type: "Point", coordinates: [33.4, 38.75] } },
+    { type: "Feature", properties: { id: 38, name: "Kamchatka Peninsula", difficulty: "hard", zoom: 6, fact: "A volcanic peninsula in Russia's Far East, between the Sea of Okhotsk and the Pacific." }, geometry: { type: "Point", coordinates: [160.0, 56.5] } },
+    { type: "Feature", properties: { id: 39, name: "Yucatán Peninsula", difficulty: "hard", zoom: 7, fact: "Separates the Gulf of Mexico from the Caribbean; its north is dotted with limestone sinkholes (cenotes)." }, geometry: { type: "Point", coordinates: [-89.0, 19.8] } },
+    { type: "Feature", properties: { id: 40, name: "Strait of Hormuz", difficulty: "hard", zoom: 8, fact: "A sharply curving sea passage linking the Persian Gulf to the Gulf of Oman." }, geometry: { type: "Point", coordinates: [56.3, 26.6] } },
+    { type: "Feature", properties: { id: 41, name: "Sinai Peninsula & Suez", difficulty: "hard", zoom: 8, fact: "A triangular land bridge between Africa and Asia, framed by the gulfs of Suez and Aqaba." }, geometry: { type: "Point", coordinates: [33.5, 29.8] } },
+    { type: "Feature", properties: { id: 42, name: "Isthmus of Panama", difficulty: "hard", zoom: 8, fact: "A narrow, winding strip of land joining North and South America between the Caribbean and the Pacific." }, geometry: { type: "Point", coordinates: [-79.8, 9.0] } }
   ]
+};
+
+const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Shared colour tokens for canvas, Leaflet and Chart.js (mirror style.css :root)
+const COLORS = {
+  paper: "#e9e6de",
+  ink: "#16181d",
+  ink2: "#464b55",
+  rule: "#d8d4c9",
+  accent: "#d63b1f",
+  ok: "#15803d"
 };
 
 function fisherYatesShuffle(arr) {
@@ -66,7 +78,15 @@ function fisherYatesShuffle(arr) {
   return copy;
 }
 
-// 2. CLOSURE #1: Taktiksel Web Audio Ses Motoru (Harici dosya gerektirmez)
+// "42.30° N · 12.80° E"
+function formatLatLng(lat, lng) {
+  const wrapped = L.latLng(lat, lng).wrap();
+  const ns = wrapped.lat >= 0 ? "N" : "S";
+  const ew = wrapped.lng >= 0 ? "E" : "W";
+  return `${Math.abs(wrapped.lat).toFixed(2)}° ${ns} · ${Math.abs(wrapped.lng).toFixed(2)}° ${ew}`;
+}
+
+// 2. CLOSURE #1: Web Audio sound engine (no audio files needed)
 function createSoundFX() {
   let ctx = null;
   let muted = false;
@@ -115,7 +135,7 @@ function createSoundFX() {
   };
 }
 
-// 3. CLOSURE #2: Liderlik Tablosu Deposu
+// 3. CLOSURE #2: Leaderboard store (localStorage)
 function createLeaderboardStore() {
   const LB_KEY = "geofog_leaderboard_v2";
   const USER_KEY = "geofog_last_user_v2";
@@ -131,17 +151,29 @@ function createLeaderboardStore() {
 
   return {
     getLastUsername() {
-      return localStorage.getItem(USER_KEY) || "";
+      try {
+        return localStorage.getItem(USER_KEY) || "";
+      } catch {
+        return "";
+      }
     },
     setLastUsername(name) {
-      localStorage.setItem(USER_KEY, name);
+      try {
+        localStorage.setItem(USER_KEY, name);
+      } catch {
+        /* storage unavailable: ignore */
+      }
     },
     addEntry({ username, score, accuracy, avgScans }) {
       const entry = { id: Date.now(), username, score, accuracy, avgScans };
       const list = [...load(), entry]
         .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy)
         .slice(0, 10);
-      localStorage.setItem(LB_KEY, JSON.stringify(list));
+      try {
+        localStorage.setItem(LB_KEY, JSON.stringify(list));
+      } catch {
+        /* storage unavailable: keep the in-memory list */
+      }
       return { list, entryId: entry.id };
     },
     getTop() {
@@ -152,12 +184,16 @@ function createLeaderboardStore() {
       return list.length ? list[0].score : 0;
     },
     clear() {
-      localStorage.removeItem(LB_KEY);
+      try {
+        localStorage.removeItem(LB_KEY);
+      } catch {
+        /* ignore */
+      }
     }
   };
 }
 
-// 4. CLOSURE #3: Oyun Motoru (Durum + Tekrar Önleyici Deste + Puanlama)
+// 4. CLOSURE #3: Game engine (state, no-repeat deck, scoring)
 function createGameEngine() {
   const MAX_ROUNDS = 10;
   const MAX_LIVES = 3;
@@ -171,6 +207,7 @@ function createGameEngine() {
   let history = [];
   let lastGameIds = new Set();
 
+  // Prefer regions that did not appear in the previous game
   function pickFresh(items, count) {
     const fresh = fisherYatesShuffle(items.filter((f) => !lastGameIds.has(f.properties.id)));
     const repeated = fisherYatesShuffle(items.filter((f) => lastGameIds.has(f.properties.id)));
@@ -200,9 +237,9 @@ function createGameEngine() {
     },
 
     getRoundConfig() {
-      if (currentRound < 3) return { tier: "easy", label: "KOLAY", duration: 25, maxScans: 5, radius: 135 };
-      if (currentRound < 7) return { tier: "medium", label: "ORTA", duration: 20, maxScans: 4, radius: 112 };
-      return { tier: "hard", label: "ZOR", duration: 15, maxScans: 3, radius: 94 };
+      if (currentRound < 3) return { tier: "easy", label: "Easy", duration: 25, maxScans: 5, radius: 135 };
+      if (currentRound < 7) return { tier: "medium", label: "Medium", duration: 20, maxScans: 4, radius: 112 };
+      return { tier: "hard", label: "Hard", duration: 15, maxScans: 3, radius: 94 };
     },
 
     recordAnswer({ isCorrect, timeSpent, duration, scansUsed, maxScans, featureName }) {
@@ -255,7 +292,7 @@ function createGameEngine() {
   };
 }
 
-// 5. CLOSURE #4: Tam Opak & Smooth Animasyonlu Sis Kontrolcüsü
+// 5. CLOSURE #4: Fog controller (opaque canvas with animated scan windows)
 function createFogController(canvas, leafletMap) {
   const ctx = canvas.getContext("2d");
   let holes = [];
@@ -263,20 +300,22 @@ function createFogController(canvas, leafletMap) {
   let radius = 120;
   let animFrameId = null;
 
-  function drawTacticalGrid() {
-    ctx.strokeStyle = "rgba(230, 34, 68, 0.055)";
+  // Survey-sheet graticule printed on the fog
+  function drawGraticule() {
+    const step = 48;
     ctx.lineWidth = 1;
-    const step = 56;
-    for (let x = 0; x < canvas.width; x += step) {
+    for (let x = 0, i = 0; x < canvas.width; x += step, i++) {
+      ctx.strokeStyle = i % 4 === 0 ? "rgba(22, 24, 29, 0.14)" : "rgba(22, 24, 29, 0.06)";
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, canvas.height);
       ctx.stroke();
     }
-    for (let y = 0; y < canvas.height; y += step) {
+    for (let y = 0, i = 0; y < canvas.height; y += step, i++) {
+      ctx.strokeStyle = i % 4 === 0 ? "rgba(22, 24, 29, 0.14)" : "rgba(22, 24, 29, 0.06)";
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(canvas.width, y + 0.5);
       ctx.stroke();
     }
   }
@@ -287,54 +326,61 @@ function createFogController(canvas, leafletMap) {
     ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // %100 Opak Antrasit Sis
-    ctx.fillStyle = "#0f1116";
+    // Fully opaque paper fog
+    ctx.fillStyle = COLORS.paper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawTacticalGrid();
+    drawGraticule();
 
     holes.forEach((hole) => {
       const elapsed = now - hole.createdAt;
-      const t = Math.min(1, elapsed / 440);
+      const t = REDUCED_MOTION ? 1 : Math.min(1, elapsed / 440);
       const eased = 1 - Math.pow(1 - t, 3);
       const currentR = Math.max(8, hole.targetR * eased);
       if (t < 1) needsMoreFrames = true;
 
       const pt = leafletMap.latLngToContainerPoint(hole.latlng);
 
-      // 5 duraklı yumuşak sis geçişi
+      // Soft-edged window cut into the fog
       ctx.globalCompositeOperation = "destination-out";
       const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, currentR);
       grad.addColorStop(0.0, "rgba(0, 0, 0, 1)");
-      grad.addColorStop(0.38, "rgba(0, 0, 0, 0.96)");
-      grad.addColorStop(0.64, "rgba(0, 0, 0, 0.5)");
-      grad.addColorStop(0.84, "rgba(0, 0, 0, 0.14)");
+      grad.addColorStop(0.7, "rgba(0, 0, 0, 1)");
+      grad.addColorStop(0.9, "rgba(0, 0, 0, 0.5)");
       grad.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, currentR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Sönerek kaybolan kırmızı radar halkası
-      const pulseT = Math.min(1, elapsed / 600);
+      // Thin ink ring + centre cross: the scan reads like a survey mark
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "rgba(22, 24, 29, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, currentR * 0.98, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pt.x - 6, pt.y);
+      ctx.lineTo(pt.x + 6, pt.y);
+      ctx.moveTo(pt.x, pt.y - 6);
+      ctx.lineTo(pt.x, pt.y + 6);
+      ctx.stroke();
+
+      // Fading accent pulse right after the click
+      const pulseT = REDUCED_MOTION ? 1 : Math.min(1, elapsed / 600);
       if (pulseT < 1) {
         needsMoreFrames = true;
-        ctx.globalCompositeOperation = "source-over";
-        const pulseR = hole.targetR * (0.28 + 0.74 * pulseT);
-        const alpha = (1 - pulseT) * 0.65;
-        ctx.strokeStyle = `rgba(255, 56, 92, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = 2;
+        const pulseR = hole.targetR * (0.3 + 0.75 * pulseT);
+        const alpha = (1 - pulseT) * 0.8;
+        ctx.strokeStyle = `rgba(214, 59, 31, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pulseR, 0, Math.PI * 2);
         ctx.stroke();
       }
     });
 
-    if (needsMoreFrames) {
-      animFrameId = requestAnimationFrame(renderFrame);
-    } else {
-      animFrameId = null;
-    }
+    animFrameId = needsMoreFrames ? requestAnimationFrame(renderFrame) : null;
   }
 
   return {
@@ -371,7 +417,7 @@ function createFogController(canvas, leafletMap) {
   };
 }
 
-// 6. CLOSURE #5: Geri Sayım Zamanlayıcısı
+// 6. CLOSURE #5: Countdown timer
 function createRoundTimer() {
   let intervalId = null;
   let elapsed = 0;
@@ -401,7 +447,7 @@ function createRoundTimer() {
   };
 }
 
-// 7. HARİTA KURULUMU (API Anahtarı İstemeyen Esri Katmanları)
+// 7. MAP SETUP (Esri tile services, no API key required)
 const BASEMAPS = {
   terrain: L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}",
@@ -429,11 +475,17 @@ const map = L.map("map", {
 let selectedBasemapKey = "terrain";
 let activeTileLayer = BASEMAPS.terrain.addTo(map);
 
-// Açılış ekranında arka plan haritasının yavaşça kayması (canlı oyun atmosferi)
+// Metric scale bar (only visible during play, see body.in-game in style.css)
+// It is moved out of the map container so it can sit above the fog canvas.
+const scaleControl = L.control.scale({ position: "bottomleft", metric: true, imperial: false, maxWidth: 140 }).addTo(map);
+document.body.appendChild(scaleControl.getContainer());
+
+// Start screen: the basemap drifts slowly behind the menu
 let menuDriftInterval = null;
 function startMenuDrift() {
   stopMenuDrift();
   map.setView([38.5, 25.0], 5, { animate: false });
+  if (REDUCED_MOTION) return;
   menuDriftInterval = setInterval(() => {
     map.panBy([18, 0], { animate: true, duration: 2.0, easeLinearity: 1 });
   }, 2000);
@@ -446,7 +498,7 @@ function stopMenuDrift() {
   map.stop();
 }
 
-// 8. DOM REFERANSLARI
+// 8. DOM REFERENCES
 const dom = {
   fogCanvas: document.getElementById("fog-canvas"),
   roundBanner: document.getElementById("round-banner"),
@@ -476,9 +528,11 @@ const dom = {
   nextRoundBtn: document.getElementById("next-round-btn"),
   nextBtnLabel: document.getElementById("next-btn-label"),
   startScreen: document.getElementById("start-screen"),
+  menuCoords: document.getElementById("menu-coords"),
   usernameInput: document.getElementById("username-input"),
   usernameError: document.getElementById("username-error"),
   modeButtons: document.querySelectorAll(".mode-btn"),
+  modeToggle: document.querySelector(".mode-toggle"),
   startHighscore: document.getElementById("start-highscore"),
   startBtn: document.getElementById("start-btn"),
   startLbBody: document.getElementById("start-leaderboard-body"),
@@ -501,7 +555,7 @@ const dom = {
   chartCanvas: document.getElementById("performance-chart")
 };
 
-// Örnekleri Oluştur
+// Create instances
 const sfx = createSoundFX();
 const leaderboard = createLeaderboardStore();
 const game = createGameEngine();
@@ -513,18 +567,20 @@ let roundActive = false;
 let resultsChart = null;
 let bannerTimeout = null;
 
-// Başlangıç Ayarları
+// Initial state
 dom.usernameInput.value = leaderboard.getLastUsername();
 renderLeaderboardTable(dom.startLbBody, leaderboard.getTop());
 dom.startHighscore.textContent = leaderboard.getHighScore();
 startMenuDrift();
 
-// 9. DOM YARDIMCILARI (SVG Canlar + Liderlik Tablosu)
+// 9. DOM HELPERS (SVG hearts, scan pips, leaderboard table)
 function renderLives(current, max) {
   dom.lives.innerHTML = "";
+  dom.lives.setAttribute("aria-label", `${current} of ${max} lives left`);
   for (let i = 0; i < max; i++) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("class", `heart-svg ${i >= current ? "lost" : ""}`);
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute(
@@ -538,6 +594,7 @@ function renderLives(current, max) {
 
 function renderScanPips(maxScans, usedScans) {
   dom.scanPips.innerHTML = "";
+  dom.scanPips.setAttribute("aria-label", `${maxScans - usedScans} of ${maxScans} scans left`);
   for (let i = 0; i < maxScans; i++) {
     const pip = document.createElement("span");
     pip.className = `scan-pip ${i < usedScans ? "used" : ""}`;
@@ -552,7 +609,7 @@ function renderLeaderboardTable(tbody, list, highlightId = null) {
     const td = document.createElement("td");
     td.colSpan = 4;
     td.className = "lb-empty";
-    td.textContent = "Henüz kayıtlı skor yok. İlk skoru sen yaz.";
+    td.textContent = "No scores yet. Set the first one.";
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;
@@ -573,7 +630,7 @@ function renderLeaderboardTable(tbody, list, highlightId = null) {
 
     const tdAcc = document.createElement("td");
     tdAcc.className = "mono";
-    tdAcc.textContent = `%${item.accuracy}`;
+    tdAcc.textContent = `${item.accuracy}%`;
 
     const tdScore = document.createElement("td");
     tdScore.className = "score-cell";
@@ -586,8 +643,8 @@ function renderLeaderboardTable(tbody, list, highlightId = null) {
 
 function showRoundBanner(roundNum, totalRounds, diffLabel) {
   if (bannerTimeout) clearTimeout(bannerTimeout);
-  dom.roundBannerSub.textContent = `TUR ${String(roundNum).padStart(2, "0")} / ${totalRounds}`;
-  dom.roundBannerTitle.textContent = `${diffLabel} SEVİYE`;
+  dom.roundBannerSub.textContent = `Round ${String(roundNum).padStart(2, "0")} / ${totalRounds}`;
+  dom.roundBannerTitle.textContent = diffLabel;
   dom.roundBanner.classList.add("hidden");
   void dom.roundBanner.offsetWidth;
   dom.roundBanner.classList.remove("hidden");
@@ -597,9 +654,13 @@ function showRoundBanner(roundNum, totalRounds, diffLabel) {
   }, 1200);
 }
 
-// 10. OYUN AKIŞI
+function formatStreak(streak) {
+  return `×${Math.min(2.0, 1 + streak * 0.2).toFixed(1)}`;
+}
+
+// 10. GAME FLOW
 function startGame() {
-  // Oyun zaten sürüyorsa tekrar başlatma
+  // Ignore if a game is already running
   if (!dom.hud.classList.contains("hidden")) return;
   const username = dom.usernameInput.value.trim();
   if (!username) {
@@ -616,12 +677,13 @@ function startGame() {
   stopMenuDrift();
 
   game.init(username);
-  dom.hudPlayer.textContent = username.toUpperCase();
+  dom.hudPlayer.textContent = username;
 
   dom.startScreen.classList.add("hidden");
   dom.gameoverScreen.classList.add("hidden");
   dom.fogCanvas.classList.remove("hidden");
   dom.hud.classList.remove("hidden");
+  document.body.classList.add("in-game");
 
   loadRound();
 }
@@ -639,41 +701,41 @@ function loadRound() {
 
   roundActive = true;
 
-  // Önce %100 opak sisi kapat, sonra konumu ortala
+  // Cover the map with fog first, then centre on the target
   fog.reset(config.maxScans, config.radius);
   map.setView([lat, lng], feature.properties.zoom, { animate: false });
   map.panBy([0, 48], { animate: false });
 
   showRoundBanner(state.currentRound, state.totalRounds, config.label);
 
-  // HUD Güncelle
+  // Update HUD
   dom.round.textContent = `${String(state.currentRound).padStart(2, "0")}/${state.totalRounds}`;
   dom.difficulty.textContent = config.label;
   dom.score.textContent = state.score;
-  dom.streak.textContent = `x${Math.min(2.0, 1 + state.streak * 0.2).toFixed(1)}`;
+  dom.streak.textContent = formatStreak(state.streak);
   renderLives(state.lives, state.maxLives);
   renderScanPips(config.maxScans, 0);
 
-  // Orta Paneli Şık Moduna Al
+  // Switch the bottom panel to the options view
   dom.resultView.classList.add("hidden");
   dom.optionsView.classList.remove("hidden");
   dom.answerPanel.classList.remove("hidden");
   dom.signalBadge.className = "signal-badge";
-  dom.signalBadge.textContent = `Sisi kazımak için haritaya tıkla (${config.maxScans} tarama hakkı)`;
+  dom.signalBadge.textContent = `Click the map to clear the fog (${config.maxScans} scans)`;
 
-  // 4 Şık Oluştur (çeldiriciler zorluğa göre mekânsal olarak seçilir)
+  // Build 4 options; distractors are chosen spatially according to difficulty
   const distractors = pickDistractors(feature, config.tier);
   const choices = fisherYatesShuffle([feature, ...distractors]);
   renderOptions(choices, feature.properties.id);
 
+  dom.timerBar.classList.remove("low");
   timer.start(
     config.duration,
     (remaining) => {
       const pct = (remaining / config.duration) * 100;
       dom.timerBar.style.width = `${pct}%`;
       dom.timerText.textContent = `${remaining.toFixed(1)}s`;
-      dom.timerBar.style.background =
-        pct < 30 ? "#ff385c" : "linear-gradient(90deg, #e62244, #ff5c77)";
+      dom.timerBar.classList.toggle("low", pct < 30);
     },
     (duration) => {
       handleAnswer(null, feature, duration, config);
@@ -681,7 +743,7 @@ function loadRound() {
   );
 }
 
-// Çeldirici seçimi: kolay turda uzak bölgeler, zor turda hedefe en yakın bölgeler
+// Distractors: far-away regions in easy rounds, the target's nearest neighbours in hard rounds
 function pickDistractors(feature, tier) {
   const [tLng, tLat] = feature.geometry.coordinates;
   const target = L.latLng(tLat, tLng);
@@ -711,7 +773,13 @@ function renderOptions(choices, correctId) {
     btn.className = "option-btn";
     btn.dataset.correct = choice.properties.id === correctId ? "true" : "false";
     btn.dataset.name = choice.properties.name;
-    btn.innerHTML = `<span class="key-num">${index + 1}</span><span>${choice.properties.name}</span>`;
+
+    const key = document.createElement("span");
+    key.className = "key-num";
+    key.textContent = index + 1;
+    const label = document.createElement("span");
+    label.textContent = choice.properties.name;
+    btn.append(key, label);
 
     btn.addEventListener("click", () => {
       if (!roundActive) return;
@@ -741,51 +809,49 @@ function handleAnswer(selectedBtn, feature, timeSpent, config) {
     featureName: feature.properties.name
   });
 
-  // Haritada gerçek merkezi işaretle
+  // Mark the true centre on the map
   const [lng, lat] = feature.geometry.coordinates;
+  const markColor = isCorrect ? COLORS.ok : COLORS.accent;
   activeMarker = L.circleMarker([lat, lng], {
-    radius: 10,
-    color: isCorrect ? "#22c55e" : "#ff385c",
-    fillColor: isCorrect ? "#22c55e" : "#ff385c",
-    fillOpacity: 0.45,
-    weight: 3
+    radius: 9,
+    color: markColor,
+    fillColor: markColor,
+    fillOpacity: 0.25,
+    weight: 2
   }).addTo(map);
 
   const state = game.getState();
   dom.score.textContent = state.score;
-  dom.streak.textContent = `x${Math.min(2.0, 1 + state.streak * 0.2).toFixed(1)}`;
+  dom.streak.textContent = formatStreak(state.streak);
   renderLives(state.lives, state.maxLives);
 
-  // Orta Paneli Doğrudan Sonuç + Sonraki Tur Moduna Çevir
-  dom.feedbackStatus.textContent = isCorrect
-    ? "DOĞRU TESPİT"
-    : selectedBtn
-    ? "YANLIŞ TAHMİN"
-    : "SÜRE DOLDU";
-  dom.feedbackStatus.className = `status-stamp ${isCorrect ? "ok" : "fail"}`;
+  // Switch the bottom panel to result + next round
+  dom.feedbackStatus.textContent = isCorrect ? "Correct" : selectedBtn ? "Wrong" : "Time's up";
+  dom.feedbackStatus.className = `status-stamp mono ${isCorrect ? "ok" : "fail"}`;
 
-  dom.feedbackPoints.textContent = isCorrect ? `+${earned} PUAN` : "-1 CAN";
+  dom.feedbackPoints.textContent = isCorrect ? `+${earned} pts` : "−1 life";
   dom.feedbackPoints.className = `points-stamp mono ${isCorrect ? "ok" : ""}`;
 
   dom.feedbackTitle.textContent = feature.properties.name;
   dom.feedbackFact.textContent = feature.properties.fact;
 
   if (!isCorrect && selectedBtn) {
-    dom.feedbackChoice.textContent = `Senin seçimin: ${selectedBtn.dataset.name}`;
+    dom.feedbackChoice.textContent = `Your answer: ${selectedBtn.dataset.name}`;
     dom.feedbackChoice.classList.remove("hidden");
   } else {
     dom.feedbackChoice.classList.add("hidden");
   }
 
-  dom.feedbackMeta.textContent = `TARAMA: ${scansUsed}/${config.maxScans}  //  KONUM: ${lat.toFixed(2)}°, ${lng.toFixed(2)}°`;
-  dom.nextBtnLabel.textContent = game.hasNextRound() ? "SONRAKİ TUR" : "RAPORU GÖR";
+  dom.feedbackMeta.textContent = `Scans ${scansUsed}/${config.maxScans} · ${formatLatLng(lat, lng)}`;
+  dom.nextBtnLabel.textContent = game.hasNextRound() ? "Next round" : "See report";
 
   dom.optionsView.classList.add("hidden");
   dom.resultView.classList.remove("hidden");
+  dom.nextRoundBtn.focus({ preventScroll: true });
 }
 
 function nextStep() {
-  // Tur aktifken veya sonuç paneli kapalıyken ilerleme yapma (çift tetiklenmeyi önler)
+  // Only advance from the result view (prevents double triggering)
   if (roundActive || dom.resultView.classList.contains("hidden")) return;
   if (game.advanceRound()) {
     loadRound();
@@ -800,6 +866,7 @@ function showGameOver() {
   dom.answerPanel.classList.add("hidden");
   dom.fogCanvas.classList.add("hidden");
   dom.gameoverScreen.classList.remove("hidden");
+  document.body.classList.remove("in-game");
 
   const correctCount = state.history.filter((h) => h.isCorrect).length;
   const accuracy = state.history.length
@@ -816,20 +883,20 @@ function showGameOver() {
     avgScans
   });
 
-  const bestScore = leaderboard.getHighScore();
+  const bestScore = list.length ? list[0].score : state.score;
   dom.startHighscore.textContent = bestScore;
   renderLeaderboardTable(dom.startLbBody, list);
   renderLeaderboardTable(dom.endLbBody, list, entryId);
 
-  dom.gameoverTitle.textContent =
-    state.lives > 0 ? "KEŞİF GÖREVİ TAMAMLANDI" : "CANLAR TÜKENDİ";
-  dom.gameoverPlayer.textContent = `OPERATÖR: ${state.playerName.toUpperCase()}`;
+  dom.gameoverTitle.textContent = state.lives > 0 ? "Survey complete" : "Out of lives";
+  dom.gameoverPlayer.textContent = `Player: ${state.playerName}`;
   dom.finalScore.textContent = state.score;
   dom.finalHighscore.textContent = bestScore;
-  dom.finalAccuracy.textContent = `%${accuracy}`;
+  dom.finalAccuracy.textContent = `${accuracy}%`;
   dom.finalAvgscans.textContent = avgScans;
 
   renderPerformanceChart(state.history);
+  dom.restartBtn.focus({ preventScroll: true });
 }
 
 function returnToMenu() {
@@ -837,34 +904,41 @@ function returnToMenu() {
   dom.startScreen.classList.remove("hidden");
   renderLeaderboardTable(dom.startLbBody, leaderboard.getTop());
   dom.startHighscore.textContent = leaderboard.getHighScore();
+  if (activeMarker) {
+    map.removeLayer(activeMarker);
+    activeMarker = null;
+  }
   startMenuDrift();
 }
 
-// 11. BONUS KÜTÜPHANE: Chart.js Performans Grafiği
+// 11. CHART.JS: per-round performance chart
 function renderPerformanceChart(history) {
   if (resultsChart) resultsChart.destroy();
+
+  const mono = { family: "IBM Plex Mono", size: 12 };
 
   resultsChart = new Chart(dom.chartCanvas, {
     type: "bar",
     data: {
-      labels: history.map((h) => `T${h.round}`),
+      // ✓ / ✗ in the label so the result is not conveyed by colour alone
+      labels: history.map((h) => `R${h.round} ${h.isCorrect ? "✓" : "✗"}`),
       datasets: [
         {
-          label: "Kazanılan Puan",
+          label: "Points earned",
           data: history.map((h) => h.earned),
-          backgroundColor: history.map((h) =>
-            h.isCorrect ? "rgba(230, 34, 68, 0.82)" : "rgba(100, 116, 139, 0.4)"
-          ),
-          borderRadius: 2,
+          backgroundColor: history.map((h) => (h.isCorrect ? COLORS.ink : COLORS.rule)),
+          borderWidth: 0,
           yAxisID: "y"
         },
         {
-          label: "Kullanılan Tarama",
+          label: "Scans used",
           data: history.map((h) => h.scansUsed),
           type: "line",
-          borderColor: "#38bdf8",
-          backgroundColor: "#38bdf8",
-          tension: 0.3,
+          borderColor: COLORS.accent,
+          backgroundColor: COLORS.accent,
+          borderWidth: 1.5,
+          pointRadius: 3,
+          tension: 0,
           yAxisID: "y1"
         }
       ]
@@ -872,30 +946,49 @@ function renderPerformanceChart(history) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: REDUCED_MOTION ? false : { duration: 500 },
       plugins: {
-        legend: { labels: { color: "#cbd5e1", font: { family: "JetBrains Mono", size: 11 } } }
+        legend: {
+          align: "start",
+          labels: { color: COLORS.ink2, font: mono, boxWidth: 10, boxHeight: 10 }
+        },
+        tooltip: {
+          backgroundColor: COLORS.ink,
+          titleFont: mono,
+          bodyFont: mono,
+          cornerRadius: 0,
+          callbacks: {
+            title: (items) => history[items[0].dataIndex].name
+          }
+        }
       },
       scales: {
-        x: { ticks: { color: "#949ba8" }, grid: { color: "rgba(255,255,255,0.05)" } },
+        x: {
+          ticks: { color: COLORS.ink2, font: mono },
+          grid: { display: false },
+          border: { color: COLORS.ink }
+        },
         y: {
           position: "left",
-          ticks: { color: "#ff385c" },
-          grid: { color: "rgba(255,255,255,0.05)" }
+          ticks: { color: COLORS.ink2, font: mono },
+          grid: { color: "rgba(22, 24, 29, 0.08)" },
+          border: { display: false }
         },
         y1: {
           position: "right",
           min: 0,
           max: 5,
-          ticks: { stepSize: 1, color: "#38bdf8" },
-          grid: { drawOnChartArea: false }
+          ticks: { stepSize: 1, color: COLORS.accent, font: mono },
+          grid: { drawOnChartArea: false },
+          border: { display: false }
         }
       }
     }
   });
 }
 
-// 12. EVENT HANDLER'LAR
-// EVENT HANDLER #1: Sis Canvas Tıklama (Smooth Kazıma + Jeodezik Sinyal Ölçümü)
+// 12. EVENT HANDLERS
+// EVENT HANDLER #1: Fog canvas click (animated scan + geodesic signal measurement)
 dom.fogCanvas.addEventListener("click", (e) => {
   if (!roundActive) return;
 
@@ -909,23 +1002,25 @@ dom.fogCanvas.addEventListener("click", (e) => {
   const [lng, lat] = game.getCurrentFeature().geometry.coordinates;
   const distKm = map.distance(result.latlng, L.latLng(lat, lng)) / 1000;
   const threshold = 3500 / Math.pow(2, map.getZoom() - 5);
+  const left = `${result.remaining} ${result.remaining === 1 ? "scan" : "scans"} left`;
 
   if (distKm < threshold * 0.45) {
     dom.signalBadge.className = "signal-badge hot";
-    dom.signalBadge.textContent = `Sinyal GÜÇLÜ — Merkeze çok yakınsın (${result.remaining} hak kaldı)`;
+    dom.signalBadge.textContent = `Strong signal: very close to the centre (${left})`;
   } else if (distKm < threshold) {
     dom.signalBadge.className = "signal-badge warm";
-    dom.signalBadge.textContent = `Sinyal ORTA — Bölge çevresindesin (${result.remaining} hak kaldı)`;
+    dom.signalBadge.textContent = `Medium signal: you are in the area (${left})`;
   } else {
     dom.signalBadge.className = "signal-badge cold";
-    dom.signalBadge.textContent = `Sinyal ZAYIF — Başka bir noktayı tara (${result.remaining} hak kaldı)`;
+    dom.signalBadge.textContent = `Weak signal: try another spot (${left})`;
   }
 });
 
-// EVENT HANDLER #2: Klavye Kısayolları (1-4 Şık, Enter Sonraki Tur, Esc Modal Kapat)
+// EVENT HANDLER #2: Keyboard shortcuts (1–4 answer, Enter next round, Esc close modal)
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !dom.howtoModal.classList.contains("hidden")) {
     dom.howtoModal.classList.add("hidden");
+    dom.howtoOpenBtn.focus();
     return;
   }
 
@@ -934,12 +1029,12 @@ document.addEventListener("keydown", (e) => {
     const btn = dom.optionsGrid.children[idx];
     if (btn && !btn.disabled) btn.click();
   } else if (!roundActive && e.key === "Enter") {
-    // preventDefault: odaktaki butonun varsayılan click'i ikinci kez tetiklenmesin
+    // preventDefault: stop the focused button's default click from firing a second time
     if (!dom.resultView.classList.contains("hidden") && !dom.answerPanel.classList.contains("hidden")) {
       e.preventDefault();
       nextStep();
     } else if (!dom.gameoverScreen.classList.contains("hidden")) {
-      // Odakta bir buton varsa (ör. ANA MENÜ) onun kendi davranışı çalışsın
+      // If a button (e.g. Main menu) has focus, let it do its own job
       if (document.activeElement && document.activeElement.tagName === "BUTTON") return;
       e.preventDefault();
       startGame();
@@ -950,7 +1045,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// EVENT HANDLER #3: Pencere Yeniden Boyutlandırma (Harita + LatLng Deliklerini Yeniden Çizer)
+// EVENT HANDLER #3: Window resize (refit the map and redraw fog windows from their lat/lng)
 window.addEventListener("resize", () => {
   map.invalidateSize();
   if (!dom.fogCanvas.classList.contains("hidden")) {
@@ -958,12 +1053,24 @@ window.addEventListener("resize", () => {
   }
 });
 
-// Altlık Harita Seçici (Açılışta arka plan haritasını da anında değiştirir)
+// Start screen: live coordinate read-out of the drifting map centre
+map.on("move", () => {
+  if (dom.startScreen.classList.contains("hidden")) return;
+  const c = map.getCenter();
+  dom.menuCoords.textContent = formatLatLng(c.lat, c.lng);
+});
+
+// Basemap selector (segmented control; also swaps the menu background map)
 dom.modeButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
-    dom.modeButtons.forEach((b) => b.classList.remove("active"));
+    dom.modeButtons.forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-pressed", "false");
+    });
     btn.classList.add("active");
+    btn.setAttribute("aria-pressed", "true");
     selectedBasemapKey = btn.dataset.map;
+    dom.modeToggle.dataset.active = selectedBasemapKey;
 
     const nextLayer = BASEMAPS[selectedBasemapKey];
     if (nextLayer && activeTileLayer !== nextLayer) {
@@ -973,23 +1080,31 @@ dom.modeButtons.forEach((btn) => {
   });
 });
 
-// Ses Aç/Kapat Senkronizasyonu
+// Sound toggle (kept in sync between menu and HUD)
 function handleMuteToggle() {
   const isMuted = sfx.toggleMute();
-  dom.muteBtnMenu.classList.toggle("muted", isMuted);
-  dom.muteBtnHud.classList.toggle("muted", isMuted);
+  [dom.muteBtnMenu, dom.muteBtnHud].forEach((b) => {
+    b.classList.toggle("muted", isMuted);
+    b.setAttribute("aria-pressed", String(isMuted));
+  });
 }
 dom.muteBtnMenu.addEventListener("click", handleMuteToggle);
 dom.muteBtnHud.addEventListener("click", handleMuteToggle);
 
-// Menü ve Modal Etkileşimleri
+// Menu and modal interactions
 dom.startBtn.addEventListener("click", startGame);
 dom.nextRoundBtn.addEventListener("click", nextStep);
 dom.restartBtn.addEventListener("click", startGame);
 dom.menuBtn.addEventListener("click", returnToMenu);
 dom.usernameInput.addEventListener("input", () => dom.usernameError.classList.add("hidden"));
-dom.howtoOpenBtn.addEventListener("click", () => dom.howtoModal.classList.remove("hidden"));
-dom.howtoCloseBtn.addEventListener("click", () => dom.howtoModal.classList.add("hidden"));
+dom.howtoOpenBtn.addEventListener("click", () => {
+  dom.howtoModal.classList.remove("hidden");
+  dom.howtoCloseBtn.focus();
+});
+dom.howtoCloseBtn.addEventListener("click", () => {
+  dom.howtoModal.classList.add("hidden");
+  dom.howtoOpenBtn.focus();
+});
 dom.howtoModal.addEventListener("click", (e) => {
   if (e.target === dom.howtoModal) dom.howtoModal.classList.add("hidden");
 });

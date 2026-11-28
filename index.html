@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GEOFOG // Taktiksel Harita Oyunu</title>
+  <title>GEOFOG — Geography in the Fog</title>
+  <meta name="description" content="A browser GeoGame: clear the fog, read the coastline and name the place before time runs out." />
 
-  <!-- Oyun Tipografisi -->
+  <!-- Typography: IBM Plex Sans (UI) + IBM Plex Mono (data, coordinates) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Exo+2:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap"
     rel="stylesheet"
   />
 
@@ -23,92 +24,102 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Canlı Harita Katmanı -->
-  <div id="map"></div>
+  <!-- Live map layer -->
+  <div id="map" aria-label="Game map"></div>
 
-  <!-- Tam Opak Kazınabilir Sis Katmanı -->
-  <canvas id="fog-canvas" class="fog-canvas hidden"></canvas>
+  <!-- Opaque, scratchable fog layer -->
+  <canvas id="fog-canvas" class="fog-canvas hidden" aria-label="Fog layer: click to scan"></canvas>
 
-  <!-- Tur Geçiş Banner'ı -->
-  <div id="round-banner" class="round-banner hidden">
-    <span id="round-banner-sub">TUR 01 / 10</span>
-    <strong id="round-banner-title">KOLAY SEVİYE</strong>
+  <!-- North arrow (shown during play, next to the Leaflet scale bar) -->
+  <div class="north-arrow" aria-hidden="true">
+    <svg viewBox="0 0 24 40" width="18" height="30">
+      <path d="M12 2 L20 26 L12 21 L4 26 Z" fill="currentColor"></path>
+      <text x="12" y="38" text-anchor="middle">N</text>
+    </svg>
   </div>
 
-  <!-- ÜST OYUN HUD -->
+  <!-- Round transition banner -->
+  <div id="round-banner" class="round-banner hidden" aria-hidden="true">
+    <span id="round-banner-sub" class="mono">Round 01 / 10</span>
+    <strong id="round-banner-title">Easy</strong>
+  </div>
+
+  <!-- IN-GAME HUD -->
   <header id="hud" class="hud hidden">
     <div class="hud-group">
       <div class="hud-cell hud-callsign">
-        <span class="label">OPERATÖR</span>
+        <span class="label">Player</span>
         <strong id="hud-player">—</strong>
       </div>
       <div class="hud-cell">
-        <span class="label">TUR</span>
+        <span class="label">Round</span>
         <strong id="hud-round" class="mono">01/10</strong>
       </div>
       <div class="hud-cell">
-        <span class="label">SEVİYE</span>
-        <strong id="hud-difficulty">KOLAY</strong>
+        <span class="label">Level</span>
+        <strong id="hud-difficulty">Easy</strong>
       </div>
       <div class="hud-cell">
-        <span class="label">RADAR</span>
+        <span class="label">Scans</span>
         <div id="scan-pips" class="scan-pips"></div>
       </div>
     </div>
 
     <div class="hud-timer-box">
-      <div class="timer-track">
+      <span class="label">Time</span>
+      <span id="hud-timer" class="timer-value mono">25.0s</span>
+      <div class="timer-track" aria-hidden="true">
         <div id="timer-bar" class="timer-fill"></div>
       </div>
-      <span id="hud-timer" class="timer-value mono">25.0s</span>
     </div>
 
     <div class="hud-group">
       <div class="hud-cell">
-        <span class="label">SERİ</span>
-        <strong id="hud-streak" class="mono">x1.0</strong>
+        <span class="label">Streak</span>
+        <strong id="hud-streak" class="mono">×1.0</strong>
       </div>
       <div class="hud-cell">
-        <span class="label">SKOR</span>
-        <strong id="hud-score" class="mono accent">0</strong>
+        <span class="label">Score</span>
+        <strong id="hud-score" class="mono">0</strong>
       </div>
       <div class="hud-cell">
-        <span class="label">CAN</span>
+        <span class="label">Lives</span>
         <div id="hud-lives" class="lives-row"></div>
       </div>
-      <button id="mute-btn-hud" class="icon-btn" title="Sesi Aç/Kapat" aria-label="Ses">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+      <button id="mute-btn-hud" class="icon-btn" title="Toggle sound" aria-label="Toggle sound">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75">
           <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
           <path class="sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          <path class="sound-off" d="M16 9l6 6M22 9l-6 6"></path>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- ALT ORTA PANEL (ŞIKLAR + SONUÇ + SONRAKİ TUR AYNI YERDE) -->
-  <section id="answer-panel" class="answer-panel hidden">
-    <!-- Durum 1: Şık Seçim Ekranı -->
+  <!-- BOTTOM PANEL: options, then result + next round in the same place -->
+  <section id="answer-panel" class="answer-panel frame hidden">
+    <!-- State 1: choose an answer -->
     <div id="options-view">
       <div class="panel-topbar">
         <div class="signal-wrap">
-          <span class="pulse-dot"></span>
-          <span id="signal-badge" class="signal-badge">
-            Sisi dağıtmak için haritaya tıkla
+          <span class="radar-ping" aria-hidden="true"></span>
+          <span id="signal-badge" class="signal-badge" role="status" aria-live="polite">
+            Click the map to clear the fog
           </span>
         </div>
-        <span class="key-hint mono">[1-4] SEÇ</span>
+        <span class="key-hint mono">Keys 1–4</span>
       </div>
       <div id="options-grid" class="options-grid"></div>
     </div>
 
-    <!-- Durum 2: Tur Sonu Sonuç + Sonraki Tur (Aynı Orta Konumda) -->
-    <div id="result-view" class="result-view hidden">
+    <!-- State 2: round result + next round -->
+    <div id="result-view" class="result-view hidden" role="status" aria-live="polite">
       <div class="result-top">
         <div class="result-title-wrap">
-          <span id="feedback-status" class="status-stamp">DOĞRU TESPİT</span>
-          <h3 id="feedback-title">Bölge Adı</h3>
+          <span id="feedback-status" class="status-stamp mono">Correct</span>
+          <h3 id="feedback-title">Region name</h3>
         </div>
-        <span id="feedback-points" class="points-stamp mono">+450 PUAN</span>
+        <span id="feedback-points" class="points-stamp mono">+450 pts</span>
       </div>
 
       <p id="feedback-fact" class="result-fact"></p>
@@ -119,102 +130,101 @@
           <span id="feedback-meta" class="meta-coords mono"></span>
         </div>
         <button id="next-round-btn" class="btn-game btn-next">
-          <span id="next-btn-label">SONRAKİ TUR</span>
-          <span class="btn-key mono">ENTER</span>
+          <span id="next-btn-label">Next round</span>
+          <span class="btn-key mono">Enter</span>
         </button>
       </div>
     </div>
   </section>
 
-  <!-- TAM EKRAN OYUN AÇILIŞ MENÜSÜ -->
+  <!-- START SCREEN -->
   <div id="start-screen" class="title-screen">
-    <div class="title-vignette"></div>
-    <div class="title-scanlines"></div>
-
-    <!-- Üst İnce Oyun Çubuğu -->
     <div class="title-topbar">
-      <div class="live-status mono">
-        <span class="status-led"></span>
-        <span>RADAR AKTİF // 42 BÖLGE YÜKLÜ</span>
+      <div class="brand-mark">
+        <span class="brand-square" aria-hidden="true"></span>
+        <span class="brand-name">GEOFOG</span>
+        <span class="live-status mono">42 regions · Esri basemaps</span>
       </div>
 
       <div class="topbar-actions">
         <div class="top-record mono">
-          <span>REKOR</span>
+          <span>Best</span>
           <strong id="start-highscore">0</strong>
         </div>
-        <button id="howto-open-btn" class="btn-outline">NASIL OYNANIR</button>
-        <button id="mute-btn-menu" class="icon-btn" title="Sesi Aç/Kapat" aria-label="Ses">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <button id="howto-open-btn" class="btn-outline">How to play</button>
+        <button id="mute-btn-menu" class="icon-btn" title="Toggle sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75">
             <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
             <path class="sound-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            <path class="sound-off" d="M16 9l6 6M22 9l-6 6"></path>
           </svg>
         </button>
       </div>
     </div>
 
-    <!-- Ana İçerik: Sol Menü + Sağ Skor Lobisi -->
     <main class="title-main">
       <div class="hero-col">
-        <div class="hero-kicker mono">SİS ALTI COĞRAFİ KEŞİF</div>
+        <div class="hero-kicker mono">
+          <span>Sheet 02</span>
+          <span id="menu-coords" class="menu-coords">38.50° N · 25.00° E</span>
+        </div>
         <h1 class="game-logo">GEO<span>FOG</span></h1>
         <p class="hero-tagline">
-          Karanlığı tara. Kıyı çizgisini oku. Süre bitmeden bölgeyi kilitle.
+          Clear the fog, read the coastline, and name the place before the clock runs out.
         </p>
 
         <div class="lobby-controls">
           <div class="field-block">
-            <label for="username-input" class="mono">OPERATÖR ADI</label>
+            <label for="username-input" class="field-label mono">Player name</label>
             <input
               type="text"
               id="username-input"
               maxlength="18"
-              placeholder="Kullanıcı adını yaz..."
+              placeholder="Enter a name"
               autocomplete="off"
+              aria-describedby="username-error"
             />
-            <span id="username-error" class="field-error hidden">
-              Devam etmek için bir operatör adı gir.
+            <span id="username-error" class="field-error hidden" role="alert">
+              Enter a name to start.
             </span>
           </div>
 
           <div class="field-block">
-            <label class="mono">HARİTA KATMANI</label>
-            <div class="mode-toggle" role="group" aria-label="Altlık Harita">
-              <button type="button" class="mode-btn active" data-map="terrain">
-                FİZİKİ KIYI
+            <span class="field-label mono" id="basemap-label">Basemap</span>
+            <div class="mode-toggle" role="group" aria-labelledby="basemap-label" data-active="terrain">
+              <button type="button" class="mode-btn active" data-map="terrain" aria-pressed="true">
+                Terrain
               </button>
-              <button type="button" class="mode-btn" data-map="satellite">
-                UYDU GÖRÜNTÜSÜ
+              <button type="button" class="mode-btn" data-map="satellite" aria-pressed="false">
+                Satellite
               </button>
             </div>
           </div>
 
           <button id="start-btn" class="btn-game btn-play">
-            <span>OYUNA BAŞLA</span>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <path d="M8 5v14l11-7z"></path>
+            <span>Start game</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 6l6 6-6 6"></path>
             </svg>
           </button>
         </div>
 
-        <div class="quick-specs mono">
-          <span><b>10</b> TUR</span>
-          <span class="sep">/</span>
-          <span><b>3</b> CAN</span>
-          <span class="sep">/</span>
-          <span><b>AZ TARAMA</b> = YÜKSEK ÇARPAN</span>
-        </div>
+        <dl class="quick-specs">
+          <div><dt class="mono">Rounds</dt><dd>10</dd></div>
+          <div><dt class="mono">Lives</dt><dd>3</dd></div>
+          <div><dt class="mono">Max streak</dt><dd>×2.0</dd></div>
+        </dl>
       </div>
 
-      <!-- Sağ Lobi: Liderlik Tablosu -->
-      <aside class="leaderboard-panel">
+      <!-- Leaderboard -->
+      <aside class="leaderboard-panel frame">
         <div class="lb-head">
           <div>
-            <h2>SKOR TABLOSU</h2>
-            <span class="mono">TOP 10 OPERATÖR</span>
+            <h2>Leaderboard</h2>
+            <span class="mono lb-sub">Top 10 · saved in this browser</span>
           </div>
-          <button id="clear-lb-btn" class="btn-text mono" title="Tabloyu Sıfırla">
-            SIFIRLA
+          <button id="clear-lb-btn" class="btn-text mono" title="Reset leaderboard">
+            Reset
           </button>
         </div>
 
@@ -222,10 +232,10 @@
           <table class="lb-table">
             <thead>
               <tr>
-                <th>#</th>
-                <th>OPERATÖR</th>
-                <th>İSABET</th>
-                <th>SKOR</th>
+                <th scope="col">#</th>
+                <th scope="col">Player</th>
+                <th scope="col" class="num">Accuracy</th>
+                <th scope="col" class="num">Score</th>
               </tr>
             </thead>
             <tbody id="start-leaderboard-body"></tbody>
@@ -234,94 +244,93 @@
       </aside>
     </main>
 
-    <!-- Alt İnce Bilgi Satırı -->
     <footer class="title-footer mono">
-      <span>BUILD 2.4 // GMT-458 WEB GIS</span>
-      <span>[SOL TIK] SİSİ DEL &nbsp;•&nbsp; [1-4] TAHMİN ET &nbsp;•&nbsp; [ENTER] SONRAKİ TUR</span>
+      <span>GMT 458 Web GIS · Assignment 2</span>
+      <span class="controls-hint">Click: scan · 1–4: answer · Enter: next round</span>
     </footer>
   </div>
 
-  <!-- NASIL OYNANIR PENCERESİ -->
+  <!-- HOW TO PLAY -->
   <div id="howto-modal" class="modal-backdrop hidden">
-    <div class="tactical-modal howto-box">
+    <div class="tactical-modal howto-box frame" role="dialog" aria-modal="true" aria-labelledby="howto-title">
       <div class="modal-top">
-        <h2>GÖREV KURALLARI</h2>
-        <button id="howto-close-btn" class="btn-text mono">KAPAT [ESC]</button>
+        <h2 id="howto-title">How to play</h2>
+        <button id="howto-close-btn" class="btn-text mono">Close (Esc)</button>
       </div>
-      <div class="howto-steps">
-        <div class="step-row">
+      <ol class="howto-steps">
+        <li class="step-row">
           <span class="step-num mono">01</span>
           <div>
-            <strong>Sisi Kazı ve Gözlemle</strong>
-            <p>Harita tamamen kapalı başlar. İstediğin noktalara tıklayarak dairesel radar pencereleri aç ve kıyı şeridini incele.</p>
+            <strong>Scan the fog</strong>
+            <p>The map starts fully covered. Click anywhere to open a circular scan window and study the coastline underneath.</p>
           </div>
-        </div>
-        <div class="step-row">
+        </li>
+        <li class="step-row">
           <span class="step-num mono">02</span>
           <div>
-            <strong>Sinyal Gücünü Takip Et</strong>
-            <p>Her tıklamada hedef merkeze olan gerçek jeodezik uzaklığın ölçülür; sinyal durumu alt panelde canlı güncellenir.</p>
+            <strong>Follow the signal</strong>
+            <p>Every scan measures the real geodesic distance to the target. The signal reading in the bottom panel tells you whether you are close.</p>
           </div>
-        </div>
-        <div class="step-row">
+        </li>
+        <li class="step-row">
           <span class="step-num mono">03</span>
           <div>
-            <strong>Zorluk Artışı & Puanlama</strong>
-            <p>Kolay (25sn / 5 hak) → Orta (20sn / 4 hak) → Zor (15sn / 3 hak). Kullanmadığın her tarama hakkı +90 bonus, üst üste doğrular x2.0 çarpan kazandırır.</p>
+            <strong>Answer before time runs out</strong>
+            <p>Easy (25 s, 5 scans) → Medium (20 s, 4 scans) → Hard (15 s, 3 scans). Each unused scan adds +90 points and correct answers in a row raise the multiplier up to ×2.0. A wrong answer or timeout costs one of your 3 lives.</p>
           </div>
-        </div>
-      </div>
+        </li>
+      </ol>
     </div>
   </div>
 
-  <!-- OYUN SONU EKRANI -->
+  <!-- GAME OVER -->
   <div id="gameover-screen" class="modal-backdrop hidden">
-    <div class="tactical-modal gameover-box">
+    <div class="tactical-modal gameover-box frame" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
       <div class="gameover-head">
         <div>
-          <span class="mono red-tag">OPERASYON TAMAMLANDI</span>
-          <h2 id="gameover-title">GÖREV RAPORU</h2>
-          <p id="gameover-player" class="mono muted-sub">OPERATÖR: —</p>
+          <span class="mono red-tag">Game over</span>
+          <h2 id="gameover-title">Survey complete</h2>
+          <p id="gameover-player" class="mono muted-sub">Player: —</p>
         </div>
         <div class="gameover-actions">
-          <button id="restart-btn" class="btn-game">TEKRAR OYNA</button>
-          <button id="menu-btn" class="btn-outline">ANA MENÜ</button>
+          <button id="restart-btn" class="btn-game">Play again</button>
+          <button id="menu-btn" class="btn-outline">Main menu</button>
         </div>
       </div>
 
       <div class="summary-strip">
         <div class="sum-card">
-          <span class="mono">TOPLAM SKOR</span>
+          <span class="mono">Total score</span>
           <strong id="final-score" class="mono accent">0</strong>
         </div>
         <div class="sum-card">
-          <span class="mono">REKOR</span>
+          <span class="mono">Best</span>
           <strong id="final-highscore" class="mono">0</strong>
         </div>
         <div class="sum-card">
-          <span class="mono">İSABET ORANI</span>
-          <strong id="final-accuracy" class="mono">%0</strong>
+          <span class="mono">Accuracy</span>
+          <strong id="final-accuracy" class="mono">0%</strong>
         </div>
         <div class="sum-card">
-          <span class="mono">ORT. TARAMA</span>
+          <span class="mono">Avg. scans</span>
           <strong id="final-avgscans" class="mono">0.0</strong>
         </div>
       </div>
 
       <div class="gameover-grid">
         <div class="chart-panel">
-          <canvas id="performance-chart"></canvas>
+          <canvas id="performance-chart" aria-label="Points and scans per round"></canvas>
         </div>
         <div class="end-lb-panel">
-          <h4 class="mono">GÜNCEL SIRALAMA</h4>
+          <h4 class="mono">Current standings</h4>
           <div class="lb-scroll compact">
             <table class="lb-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>OPERATÖR</th>
-                  <th>İSABET</th>
-                  <th>SKOR</th>
+                  <th scope="col">#</th>
+                  <th scope="col">Player</th>
+                  <th scope="col" class="num">Accuracy</th>
+                  <th scope="col" class="num">Score</th>
                 </tr>
               </thead>
               <tbody id="end-leaderboard-body"></tbody>
@@ -340,7 +349,7 @@
   ></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- Oyun Kodu -->
+  <!-- Game code -->
   <script src="base.js"></script>
 </body>
 </html>
