@@ -1170,7 +1170,11 @@ function drawScanTrails(scans, target, isCorrect) {
 
 function nextStep() {
   // Only advance from the result view (prevents double triggering)
-  if (roundActive || dom.resultView.classList.contains("hidden")) return;
+  if (
+    roundActive ||
+    dom.resultView.classList.contains("hidden") ||
+    dom.answerPanel.classList.contains("hidden")
+  ) return;
   if (game.advanceRound()) {
     loadRound();
   } else {
